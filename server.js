@@ -1,0 +1,119 @@
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buy, catalog, caught, choose, doAction, GameError, newGame, view } from './game/engine.js';
+
+const root = dirname(fileURLToPath(import.meta.url));
+const MAX_BODY = 1024;
+const MAX_GAMES = 500;
+
+// Explicit list: nothing else on disk is reachable.
+const STATIC = {
+  '/': ['index.html', 'text/html'],
+  '/app.js': ['app.js', 'text/javascript'],
+  '/map.js': ['map.js', 'text/javascript'],
+  '/world.js': ['world.js', 'text/javascript'],
+  '/minigames.js': ['minigames.js', 'text/javascript'],
+  '/style.css': ['style.css', 'text/css'],
+};
+
+const HEADERS = {
+  'Content-Security-Policy': "default-src 'self'",
+  'X-Content-Type-Options': 'nosniff',
+};
+
+function loadGames(file) {
+  try {
+    const saved = Object.entries(JSON.parse(readFileSync(file, 'utf8')));
+    // Defaults cover games saved before these stats existed.
+    return new Map(saved.map(([id, state]) => [id, { fra: 30, guai: 0, ...state }]));
+  } catch (err) {
+    if (err.code !== 'ENOENT') console.warn(`Salvataggi illeggibili, riparto da zero: ${err.message}`);
+    return new Map();
+  }
+}
+
+function send(res, status, body, type = 'application/json') {
+  res.writeHead(status, { ...HEADERS, 'Content-Type': `${type}; charset=utf-8` });
+  res.end(type === 'application/json' ? JSON.stringify(body) : body);
+}
+
+async function readJson(req) {
+  // A JSON content type forces a CORS preflight, so other sites cannot post here.
+  if (!req.headers['content-type']?.startsWith('application/json')) {
+    throw new GameError('Serve JSON.');
+  }
+  let raw = '';
+  for await (const chunk of req) {
+    raw += chunk;
+    if (raw.length > MAX_BODY) throw new GameError('Richiesta troppo grande.');
+  }
+  try {
+    const body = JSON.parse(raw);
+    if (body && typeof body === 'object') return body;
+  } catch {
+    // handled below
+  }
+  throw new GameError('JSON non valido.');
+}
+
+export function createApp({ saveFile = join(root, 'data', 'saves.json') } = {}) {
+  const games = loadGames(saveFile);
+
+  function persist() {
+    mkdirSync(dirname(saveFile), { recursive: true });
+    writeFileSync(`${saveFile}.tmp`, JSON.stringify(Object.fromEntries(games)));
+    renameSync(`${saveFile}.tmp`, saveFile);
+  }
+
+  function find(id) {
+    const state = games.get(id);
+    if (!state) throw new GameError('Partita non trovata.');
+    return state;
+  }
+
+  const routes = {
+    '/api/new': ({ nome }) => {
+      const id = randomUUID();
+      games.set(id, newGame(nome));
+      while (games.size > MAX_GAMES) games.delete(games.keys().next().value);
+      return { id, state: view(games.get(id)) };
+    },
+    '/api/load': ({ id }) => ({ id, state: view(find(id)) }),
+    '/api/action': ({ id, action, score }) => ({ id, state: view(doAction(find(id), action, score)) }),
+    '/api/caught': ({ id }) => ({ id, state: view(caught(find(id))) }),
+    '/api/buy': ({ id, item }) => ({ id, state: view(buy(find(id), item)) }),
+    '/api/choose': ({ id, option }) => ({ id, state: view(choose(find(id), option)) }),
+  };
+
+  return createServer(async (req, res) => {
+    try {
+      const path = req.url.split('?')[0];
+      if (req.method === 'GET' && path === '/favicon.ico') return res.writeHead(204).end();
+      if (req.method === 'GET' && path === '/api/catalog') return send(res, 200, catalog());
+      if (req.method === 'GET' && Object.hasOwn(STATIC, path)) {
+        const [file, type] = STATIC[path];
+        return send(res, 200, await readFile(join(root, 'public', file)), type);
+      }
+      if (req.method === 'POST' && Object.hasOwn(routes, path)) {
+        const result = routes[path](await readJson(req));
+        if (path !== '/api/load') persist();
+        return send(res, 200, result);
+      }
+      send(res, 404, { error: 'Non trovato.' });
+    } catch (err) {
+      if (err instanceof GameError) return send(res, 400, { error: err.message });
+      console.error(err);
+      send(res, 500, { error: 'Errore del server.' });
+    }
+  });
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const port = Number(process.env.PORT) || 3000;
+  const host = process.env.HOST || '127.0.0.1';
+  createApp().listen(port, host, () => console.log(`Maranza Simulator: http://${host}:${port}`));
+}

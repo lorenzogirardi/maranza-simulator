@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <title>Maranza Simulator</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main id="phone">
+    <canvas id="world" aria-label="Mappa del quartiere"></canvas>
+
+    <header id="hud" hidden>
+      <div id="top">
+        <span id="clock"></span>
+        <b id="money"></b>
+        <span id="stars" title="Guai"></span>
+        <button id="toggle-stats" type="button" aria-label="Statistiche">📊</button>
+        <button id="mute" type="button" aria-label="Audio">🔊</button>
+      </div>
+      <div id="stats" hidden></div>
+      <nav id="places" aria-label="Vai a"></nav>
+    </header>
+
+    <div id="mission" hidden>
+      <span id="mission-info"></span>
+      <button id="abort" type="button">Molla</button>
+    </div>
+
+    <div id="toasts" aria-live="polite"></div>
+
+    <section id="sheet" hidden>
+      <div id="card">
+        <button id="close" type="button" aria-label="Chiudi">✕</button>
+        <h1 id="sheet-title"></h1>
+        <div id="sheet-body"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
