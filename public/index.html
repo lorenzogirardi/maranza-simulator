@@ -13,13 +13,18 @@
 
     <header id="hud" hidden>
       <div id="top">
-        <span id="clock"></span>
+        <button id="clock" type="button" aria-label="Orario"></button>
         <b id="money"></b>
         <span id="stars" title="Allarme TG"></span>
+        <button id="toggle-map" type="button" aria-label="Mappa" aria-expanded="false">🗺️</button>
         <button id="toggle-stats" type="button" aria-label="Statistiche">📊</button>
         <button id="mute" type="button" aria-label="Audio">🔊</button>
       </div>
       <div id="stats" hidden></div>
+      <div id="map" hidden>
+        <canvas id="minimap" width="600" height="800" aria-label="Mappa del quartiere: tocca un luogo per andarci"></canvas>
+        <p>🟢 tu · 🩷 obiettivo · 🔴 ti cerca · tocca un luogo per andarci</p>
+      </div>
       <nav id="places" aria-label="Vai a"></nav>
     </header>
 

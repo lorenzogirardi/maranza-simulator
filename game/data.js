@@ -1,8 +1,42 @@
-// Game content (see bibbia_v2.md). Edit here to add actions, items, events and chapters.
+// Game content (see bibbia_v3.md). Edit here to add actions, items, events and chapters.
 // Text tokens: {partner} {Partner} {delpartner} {alpartner}, {a} (player o/a), {x} (partner o/a), {rivali}.
 
 export const MAX_DAYS = 30;
-export const MOVES_PER_DAY = 3;
+
+// One activity per band. Night out costs, more or less depending on the age.
+export const BANDS = ['Mattina', 'Pomeriggio', 'Sera', 'Coprifuoco'];
+export const NIGHT = 3;
+
+// The age changes the rules, not only the timetable.
+export const AGES = {
+  minori: {
+    min: 16, max: 17, school: 0, pay: 0.8, fine: 10, caughtHome: -14,
+    curfew: { famiglia: -12, guai: 12 }, absence: { famiglia: -6, voti: -4, guai: 6 },
+    paghetta: { euro: 20, every: 3 },
+    intro: '16–17: ITIS la mattina, coprifuoco severo, paghetta. Contratti no: serve la firma di casa.',
+  },
+  diciotto: {
+    min: 18, max: 18, school: 0, pay: 1, fine: 20, caughtHome: -8,
+    curfew: { famiglia: -6, guai: 8 }, absence: { famiglia: -2, voti: -5 },
+    paghetta: { euro: 15, every: 4 },
+    intro: '18: ITIS la mattina, le assenze te le firmi da te, paghetta ridotta.',
+  },
+  serale: {
+    min: 19, max: 21, school: 2, pay: 1.3, fine: 40, caughtHome: -3,
+    curfew: { famiglia: -3, guai: 5 }, absence: { voti: -5 },
+    contributo: { euro: 25, every: 5 },
+    intro: '19–21: mattina libera, lezioni la sera, niente paghetta, contributo in casa. Multe piene.',
+  },
+};
+export const ageGroup = (eta) => Object.keys(AGES).find((key) => eta >= AGES[key].min && eta <= AGES[key].max);
+
+export const SUBJECT_LEVELS = 3;
+export const SUBJECTS = {
+  italiano: { name: 'Italiano', type: 'frase', hint: 'Scegli la frase che funziona.', reward: 'scuse che funzionano' },
+  informatica: { name: 'Informatica', type: 'abbina', hint: 'Abbina le coppie: foto e dettagli.', reward: 'meno tarocchi resi' },
+  fisica: { name: 'Educazione fisica', type: 'mira', hint: 'Tempismo: salto, scatto, presa.', reward: 'più scatto e più spinta' },
+  musica: { name: 'Musica', type: 'ritmo', hint: 'Solfeggio. Il prof batte il tempo sul banco.', reward: 'rap e sturdy più facili' },
+};
 
 export const ITEMS = {
   piranha: { slot: 'scarpe', name: 'Piranha Air', price: 160, aura: 18 },
@@ -18,13 +52,16 @@ export const ITEMS = {
   monopattino: { slot: 'mezzo', name: 'Monopattino', price: 90, aura: 9, speed: 1.45 },
 };
 
-// effects keys: euro, merce, aura, rispetto, partner, famiglia, fra, hype, voti, allarme, batteria
+// effects keys: euro, merce, aura, rispetto, partner, famiglia, fra, hype, voti, allarme (TV),
+// guai (what you really did), compagni, sette, quartiere, batteria
+// when: allowed bands (default any), or 'scuola' for the school band of that age
+// legal: pay depends on the age; subject: a lesson; adult: needs to be 18
 // risk: { p, effects, line } adds its effects with probability p
 // lose: { effects, line } applies when the challenge score is below 0.4
 // female: { effects, line } extra cost when the protagonist is a girl (the double standard)
 export const ACTIONS = {
   famiglia: {
-    at: 'casa', name: 'Dai una mano in casa',
+    at: 'casa', when: [0, 1, 2], name: 'Dai una mano in casa',
     mission: { type: 'giro', hint: 'Spesa: sei casse d’acqua dal supermercato a casa.', stops: ['market', 'casa'], time: 30, icon: '💧' },
     effects: { famiglia: 12, rispetto: 4, aura: -2 },
     lines: ['Porti su l’acqua. Sei casse. In casa quasi sorridono.', 'Stendi i panni. Preghi che nessuno passi sotto il balcone.'],
@@ -36,7 +73,7 @@ export const ACTIONS = {
   },
   felpa: {
     at: 'casa', name: 'Cambia felpa e stai buon{a}',
-    effects: { allarme: -28, aura: -3 },
+    effects: { guai: -24, aura: -3 },
     lines: ['Felpa grigia, cappuccio giù. Il quartiere non ti riconosce.'],
   },
   chiama: {
@@ -56,7 +93,7 @@ export const ACTIONS = {
     lines: ['Panchina, una lattina in due. Ti racconta il suo progetto. Ascolti davvero.'],
   },
   consegne: {
-    at: 'piazzale', name: 'Fai consegne',
+    at: 'piazzale', when: [0, 1, 2], legal: true, name: 'Fai consegne',
     mission: { type: 'giro', hint: 'Quattro consegne. Il kebab si raffredda.', count: 4, time: 35, icon: '🥡' },
     effects: { euro: 40, rispetto: 2, voti: -2, batteria: -20 },
     lines: ['Quinto piano senza ascensore. Mancia: "brav{a}".', 'Pioggia, smanicato, braccia che protestano.'],
@@ -71,25 +108,39 @@ export const ACTIONS = {
   brutto: {
     at: 'piazzale', name: 'Fai brutto ("che guardi?")',
     mission: { type: 'mira', hint: 'Sguardo fisso. Solo scena.' },
-    effects: { aura: 12, fra: 3, rispetto: -3, allarme: 14 },
+    effects: { aura: 12, fra: 3, rispetto: -3, quartiere: -5, guai: 12, allarme: 8 },
     lines: ['"Che guardi?" "Niente." "Ah, ecco." Vittoria senza contatto.'],
     risk: { p: 0.25, effects: { aura: -16, famiglia: -10 }, line: 'Stava guardando l’orario del bus. È un collega di casa.' },
   },
-  scuola: {
-    at: 'scuola', name: 'Vai a lezione',
-    mission: { type: 'memoria', hint: 'Copia la lavagna prima che il prof cancelli.', icons: ['📐', '⚡', '🔋', '📓'] },
-    effects: { voti: 9, famiglia: 3, rispetto: 2, aura: -2, batteria: -10 },
-    lines: ['Sei in classe. Fisicamente.', 'Interrogazione: "dipende, prof". Sei e mezzo.'],
+  lez_italiano: {
+    at: 'scuola', when: 'scuola', subject: 'italiano', name: 'Lezione di Italiano',
+    effects: { voti: 8, famiglia: 3, compagni: 5, aura: -2, batteria: -10 },
+    lines: ['"Dipende, prof" non basta più: ora aggiungi il perché.'],
+  },
+  lez_informatica: {
+    at: 'scuola', when: 'scuola', subject: 'informatica', name: 'Lezione di Informatica',
+    effects: { voti: 8, famiglia: 3, compagni: 5, aura: -2, batteria: -10 },
+    lines: ['Ingrandisci la foto. La cucitura è storta: adesso lo vedi.'],
+  },
+  lez_fisica: {
+    at: 'scuola', when: 'scuola', subject: 'fisica', name: 'Lezione di Educazione fisica',
+    effects: { voti: 8, famiglia: 3, compagni: 5, aura: -2, batteria: -10 },
+    lines: ['Venti giri di palestra. Il prof lo chiama riscaldamento.'],
+  },
+  lez_musica: {
+    at: 'scuola', when: 'scuola', subject: 'musica', name: 'Lezione di Musica',
+    effects: { voti: 8, famiglia: 3, compagni: 5, aura: -2, batteria: -10 },
+    lines: ['Scopri che il tempo esisteva anche prima dell’autotune.'],
   },
   ripetizioni: {
-    at: 'scuola', name: 'Aiuta un maranzino coi compiti',
+    at: 'scuola', when: [1], name: 'Aiuta un maranzino coi compiti',
     effects: { rispetto: 7, voti: 3, aura: -3 },
     lines: ['Venti minuti sulle frazioni. Ti chiama "prof" davanti a tutti.'],
   },
   bigia: {
-    at: 'scuola', name: 'Bigia',
+    at: 'scuola', when: 'scuola', name: 'Bigia',
     mission: { type: 'furtivo', hint: 'Esci e arriva al piazzale. Il prof è in giro.', stops: ['piazzale'], guard: 'prof', time: 30, icon: '🛵' },
-    effects: { fra: 10, aura: 4, voti: -8, allarme: 6, batteria: -12 },
+    effects: { fra: 10, aura: 4, compagni: -3, guai: 6, batteria: -12 },
     lines: ['Cinque ore di panchina. La scuola sembrava più corta.'],
     risk: { p: 0.3, effects: { famiglia: -14 }, line: 'Il registro elettronico avvisa casa alle 8:04.' },
   },
@@ -100,27 +151,27 @@ export const ACTIONS = {
     lines: ['Il pezzo si chiama "Capolinea". Rima "bro" con "bro".', 'Young Citofono ascolta dieci secondi e annuisce. Forse aveva il singhiozzo.'],
   },
   volantini: {
-    at: 'ciambella', name: 'Volantinaggio',
+    at: 'ciambella', when: [0, 1], legal: true, name: 'Volantinaggio',
     mission: { type: 'giro', hint: 'Sei punti aspettano un volantino. Purtroppo.', count: 6, time: 45, icon: '📄' },
     effects: { euro: 28, famiglia: 4, rispetto: 3, aura: -3, batteria: -10 },
     lines: ['400 volantini. 390 finiscono nello stesso cestino.'],
   },
   uscita: {
-    at: 'ciambella', name: 'Esci con {partner}', partner: true,
+    at: 'ciambella', when: [1, 2], name: 'Esci con {partner}', partner: true,
     effects: { partner: 17, euro: -15, rispetto: 1 }, needs: { euro: 15 },
     lines: ['Gelato e giro delle vetrine. Non compri niente, va benissimo così.'],
   },
   ingrosso: {
-    at: 'ciambella', name: 'Compra tarocco all’ingrosso (3 pezzi)',
+    at: 'ciambella', when: [0, 1, 2], name: 'Compra tarocco all’ingrosso (3 pezzi)',
     effects: { euro: -30, merce: 3 }, needs: { euro: 30 },
     lines: ['Un sacco nero nel parcheggio. Dentro: tre borselli di "Luigi Vittorio".'],
   },
   spaccio: {
-    at: 'ciambella', name: 'Spaccia il tarocco',
+    at: 'ciambella', when: [0, 1, 2], name: 'Spaccia il tarocco',
     mission: { type: 'giro', hint: 'Tre clienti. Il vigile gira. Non farti vedere.', count: 3, time: 40, icon: '👜', guard: 'vigile' },
-    effects: { euro: 80, merce: -3, allarme: 14 }, needs: { merce: 3 },
+    effects: { euro: 80, merce: -3, guai: 20, allarme: 5 }, needs: { merce: 3 },
     lines: ['"Originale, fra, me lo manda mio cugino." Il cugino è un sacco nero.'],
-    risk: { p: 0.3, effects: { euro: -45, rispetto: -8, fra: -4 }, line: 'La cucitura cede davanti al cliente. Rimborso, e la voce gira.' },
+    risk: { p: 0.3, effects: { euro: -45, rispetto: -8, fra: -4, quartiere: -6 }, line: 'La cucitura cede davanti al cliente. Rimborso, e la voce gira.' },
   },
   recita: {
     at: 'ciambella', name: 'Recita il maranza per le views',
@@ -133,45 +184,74 @@ export const ACTIONS = {
   bus: {
     at: 'bus', name: 'Il 91 senza biglietto',
     mission: { type: 'furtivo', hint: 'Arriva al Quartiere Sette senza incrociare i controllori.', stops: ['rivale'], guard: 'controllore', time: 40, icon: '🎫' },
-    effects: { aura: 5, fra: 6, allarme: 8, batteria: -12 },
+    effects: { aura: 5, fra: 6, guai: 10, allarme: 4, batteria: -12 },
     lines: ['Scendete in otto. Il centro finge di non vedervi, poi vi vede benissimo.'],
     risk: { p: 0.3, effects: { euro: -35, famiglia: -6, rispetto: -3 }, line: '"Ho l’abbonamento sul telefono, è scarico." Multa.' },
   },
   sfida: {
     at: 'rivale', name: 'Sfida a ballare il Quartiere Sette',
     mission: { type: 'ritmo', hint: 'Sturdy faccia a faccia. Nessuno si tocca.' },
-    effects: { aura: 10, rispetto: 5, fra: 4, batteria: -15 },
+    effects: { aura: 10, rispetto: 5, fra: 4, sette: 12, batteria: -15 },
     lines: ['Finisce con un applauso. Loro hanno il cappuccio verde, voi nero: unica differenza rilevata.'],
     lose: { effects: { aura: -12 }, line: 'Scivoli sul finale. Il video ha già tre remix.' },
   },
   zuffa: {
     at: 'rivale', name: 'Zuffa con il Quartiere Sette',
     mission: { type: 'zuffa', hint: 'Spinte e polverone, tra chi ci sta. Vince la crew che non molla.' },
-    effects: { aura: 14, fra: 8, rispetto: -5, partner: -7, allarme: 18, batteria: -10 },
+    effects: { aura: 14, fra: 8, rispetto: -5, partner: -7, sette: -10, guai: 18, allarme: 10, batteria: -10 },
     lines: ['Tu e {rivali} del Sette: cappellini in aria, polverone. Poi mollano e si va a prendere da bere.'],
     lose: { effects: { aura: -22 }, line: 'Molli tu. Qualcuno ha filmato la ritirata.' },
   },
   gara: {
     at: 'rivale', name: 'Gara di monopattini',
     mission: { type: 'giro', hint: 'Cinque boe, a tutta.', count: 5, time: 22, icon: '🏁' },
-    effects: { aura: 12, euro: 20, allarme: 9, batteria: -15 }, needs: { monopattino: 1 },
+    effects: { aura: 12, euro: 20, sette: 6, guai: 8, allarme: 5, batteria: -15 }, needs: { monopattino: 1 },
     lines: ['Arrivi con la batteria a zero e il cappuccino di un passante addosso.'],
   },
   raduno: {
-    at: 'lago', name: 'Raduno al lago',
+    at: 'lago', when: [1, 2], name: 'Raduno al lago',
     mission: { type: 'giro', hint: 'Recupera quattro fra e portali al lago.', count: 4, then: 'lago', time: 45, icon: '🧢' },
-    effects: { euro: -20, aura: 16, fra: 10, hype: 16, allarme: 30, famiglia: -8, batteria: -35 }, needs: { euro: 20, batteria: 35 },
+    effects: { euro: -20, aura: 16, fra: 10, hype: 16, allarme: 30, guai: 10, famiglia: -8, batteria: -35 }, needs: { euro: 20, batteria: 35 },
     lines: ['Annunciato su TikTok. Vengono in tremila e un signore che cercava parcheggio.'],
   },
   piscina: {
     at: 'lido', name: 'Scavalca in piscina',
     mission: { type: 'furtivo', hint: 'Entra senza che il bagnino ti veda.', stops: ['lido'], guard: 'bagnino', time: 30, icon: '🏊' },
-    effects: { aura: 8, fra: 9, hype: 4, allarme: 14, batteria: -10 },
+    effects: { aura: 8, fra: 9, hype: 4, guai: 14, allarme: 6, batteria: -10 },
     lines: ['Entrata gratis, tuffo a bomba. Il bagnino ha visto cose peggiori.'],
-    risk: { p: 0.25, effects: { famiglia: -12, allarme: 8 }, line: 'Resti appes{a} alla rete per il borsello. Chiamano casa.' },
+    risk: { p: 0.25, effects: { famiglia: -12, guai: 10 }, line: 'Resti appes{a} alla rete per il borsello. Chiamano casa.' },
+  },
+  scusa: {
+    at: 'piazzale', name: 'Chiedi scusa a chi di dovere', needs: { italiano: 1 },
+    effects: { guai: -20, quartiere: 6, aura: -2 },
+    lines: ['Frase intera, soggetto e verbo. Il barista rimane senza parole.'],
+  },
+  scarico: {
+    at: 'ciambella', when: [0, 1], legal: true, name: 'Scarico merci al supermercato',
+    mission: { type: 'giro', hint: 'Cinque bancali prima che arrivi il responsabile.', count: 5, time: 40, icon: '📦' },
+    effects: { euro: 38, famiglia: 5, rispetto: 3, quartiere: 6, batteria: -10 },
+    lines: ['Schiena a pezzi, busta paga vera. La fotografi.'],
+  },
+  scenaRapper: {
+    at: 'saletta', when: [1, 2], name: 'Fare brutto a pagamento: il video del rapper',
+    mission: { type: 'mira', hint: 'Sguardo, posa, coro. È una scena.' },
+    effects: { euro: 30, hype: 6, rispetto: -4, guai: 6, allarme: 10, batteria: -10 },
+    lines: ['Lil Tangenziale vuole facce cattive. La tua dura quattordici secondi.'],
+  },
+  scenaAgenzia: {
+    at: 'ciambella', when: [1, 2], name: 'Fare brutto a pagamento: casting dell’agenzia',
+    mission: { type: 'ritmo', hint: 'Posa, sguardo, posa. A tempo.' },
+    effects: { euro: 45, hype: 8, rispetto: -6, fra: -3, quartiere: -4, guai: 8, allarme: 16, batteria: -15 },
+    lines: ['"Più periferia." Sei nato lì: quella che vogliono non l’hai mai vista.'],
+  },
+  scenaPanchina: {
+    at: 'rivale', when: [0, 1, 2], name: 'Fare brutto a pagamento: riprendi la panchina',
+    mission: { type: 'memoria', hint: 'Coro in sincrono, davanti alla crew che ci sta. Nessuno si tocca.' },
+    effects: { euro: 35, aura: 6, rispetto: -3, sette: -12, guai: 14, allarme: 8, batteria: -10 },
+    lines: ['La crew del Sette si sposta di una panchina. Il cliente paga, soddisfatto a metà.'],
   },
   replica: {
-    at: 'tv', name: 'Chiedi la replica in diretta',
+    at: 'tv', when: [0, 1, 2], name: 'Chiedi la replica in diretta',
     mission: { type: 'memoria', hint: 'Tieni il filo mentre il conduttore ti interrompe.', icons: ['🎙️', '🗣️', '📺', '🤫'] },
     effects: { rispetto: 8, allarme: -20, hype: 4 },
     lines: ['Parli quaranta secondi senza urlare. In studio non sanno come montarlo.'],
@@ -300,8 +380,8 @@ export const EVENTS = [
     { label: 'Ammetti', effects: { aura: -10, rispetto: 3 }, reply: 'Controllate le cuciture, l’aura crolla. L’onestà resta.' },
   ] },
   { id: 'vicina', title: 'La signora del terzo piano', text: 'Ha la spesa pesante e ti guarda come un titolo di TeleAllarme.', options: [
-    { label: 'Porta su le borse', effects: { rispetto: 5, allarme: -8, euro: 5 }, reply: 'Cinque euro e una caramella del 2009.' },
-    { label: 'Fingi una chiamata', effects: { rispetto: -4 }, reply: 'Il telefono squilla davvero mentre lo tieni all’orecchio.' },
+    { label: 'Porta su le borse', effects: { rispetto: 5, quartiere: 10, euro: 5 }, reply: 'Cinque euro e una caramella del 2009.' },
+    { label: 'Fingi una chiamata', effects: { rispetto: -4, quartiere: -8 }, reply: 'Il telefono squilla davvero mentre lo tieni all’orecchio.' },
   ] },
   { id: 'verifica', title: 'Verifica a sorpresa', from: 2, text: 'Domani? No: adesso.', options: [
     { label: 'Ti affidi alla memoria', effects: { voti: -8 }, reply: 'La memoria contiene solo testi di Lil Tangenziale.' },
@@ -311,7 +391,7 @@ export const EVENTS = [
     { label: 'Accetta (30 €)', effects: { euro: -30, hype: 3 }, reply: 'Arriva un calzino. Uno.' },
     { label: 'Blocca', effects: { voti: 2 }, reply: 'Primo uso documentato del pensiero critico.' },
   ] },
-  { id: 'agenzia', title: 'L’agenzia', from: 3, text: '"Ci piaci. Però più aggressiv{a}: la gente paga per avere paura."', options: [
+  { id: 'agenzia', title: 'L’agenzia', from: 3, ages: ['diciotto', 'serale'], text: '"Ci piaci. Però più aggressiv{a}: la gente paga per avere paura."', options: [
     { label: 'Firma (100 €)', effects: { euro: 100, hype: 12, allarme: 22, fra: -8, famiglia: -6, partner: -8, rispetto: -6 }, reply: 'Il personaggio ti resta addosso anche quando spegni il telefono.' },
     { label: '"Faccio a modo mio"', effects: { rispetto: 8, fra: 6 }, reply: 'Niente soldi. La faccia resta tua.' },
   ] },
@@ -332,7 +412,7 @@ export const EVENTS = [
     { label: 'Improvvisa', effects: { aura: 6, fra: -5, allarme: 10 }, reply: '"Bravo genio." Funziona a metà.' },
   ] },
   { id: 'vetro', title: 'Chi è stato?', text: 'Il vetro della pensilina è crepato. Sai che è stato Tito, col pallone.', options: [
-    { label: '"Non ho visto niente"', effects: { fra: 12, allarme: 10, rispetto: -3 }, reply: 'Intanto sospettano di tutti.' },
+    { label: '"Non ho visto niente"', effects: { fra: 12, guai: 10, quartiere: -6, rispetto: -3 }, reply: 'Intanto sospettano di tutti.' },
     { label: 'Convinci Tito a dirlo', effects: { fra: -3, rispetto: 9, allarme: -10 }, reply: 'Paga a rate. Il barista gli offre un tè.' },
   ] },
   { id: 'compleanno', title: 'Casa o i fra', text: 'Compleanno in famiglia. La compagnia passa tra dieci minuti.', options: [
@@ -341,7 +421,7 @@ export const EVENTS = [
   ] },
   { id: 'controllo', title: 'Controllo in piazzale', text: 'Chiedono i documenti a tutta la panchina.', options: [
     { label: 'Documenti e calma', effects: { allarme: -10, aura: -3, rispetto: 3 }, reply: 'Venti minuti e vanno via.' },
-    { label: 'Fai il personaggio', effects: { aura: 9, fra: 6, allarme: 20, famiglia: -8 }, reply: 'Applausi della panchina. Poi telefonano a casa.' },
+    { label: 'Fai il personaggio', effects: { aura: 9, fra: 6, allarme: 20, guai: 12, famiglia: -8 }, reply: 'Applausi della panchina. Poi telefonano a casa.' },
   ] },
   { id: 'supercar', title: 'La macchina parcheggiata', text: 'Una supercar di chissà chi. La compagnia ti guarda.', options: [
     { label: 'Foto: "nuovo acquisto"', effects: { hype: 9, aura: 4, rispetto: -2 }, reply: 'Il proprietario commenta.' },
@@ -375,5 +455,37 @@ export const EVENTS = [
   { id: 'miricommenti', title: 'Due pesi', only: 'm', text: 'Stesso video, voi e Miri. Sotto ci sei tu "il grande", lei quella da insultare.', options: [
     { label: 'Chiedi a Miri cosa serve', effects: { fra: 8, rispetto: 7 }, reply: '"Che non faccia finta di niente." Fatto.' },
     { label: 'Fai finta di niente', effects: { rispetto: -6, fra: -6 }, reply: 'Miri se n’è accorta.' },
+  ] },
+  { id: 'limite', title: 'Il cliente esagera', from: 3, text: '"Cento euro: fai brutto a quel signore alla fermata."', options: [
+    { label: '"No"', effects: { rispetto: 8, quartiere: 4 }, reply: 'Il signore non saprà mai niente. Meglio così.' },
+    { label: '"No, e cercati un altro mestiere"', effects: { rispetto: 8, fra: 3 }, reply: 'Il cliente si offende. Era il suo unico mestiere.' },
+  ] },
+  { id: 'firma', title: 'L’agenzia', from: 3, ages: ['minori'], text: '"Ti vogliamo. Portaci la firma dei tuoi."', options: [
+    { label: 'Chiedi a casa', effects: { famiglia: 6, rispetto: 3 }, reply: '"No." Discussione chiusa in una sillaba.' },
+    { label: 'Di’ che ci pensi', effects: { hype: 3 }, reply: 'Ti richiamano quando fai diciotto anni. Forse.' },
+  ] },
+  { id: 'registro', title: 'Il registro elettronico', from: 2, ages: ['minori'], text: 'A casa hanno imparato a usare l’app della scuola.', options: [
+    { label: 'Racconta tu per prim{a}', effects: { famiglia: 10, rispetto: 3 }, reply: 'Spiazzati. Non se lo aspettavano.' },
+    { label: '"È un errore del sistema"', effects: { famiglia: -10, voti: -3 }, reply: 'L’app ha la foto della classe senza di te.' },
+  ] },
+  { id: 'patente', title: 'Diciott’anni', ages: ['diciotto'], text: 'Sei maggiorenne. La compagnia vuole una festa, in casa vogliono parlare di "futuro".', options: [
+    { label: 'Festa al piazzale', effects: { fra: 14, aura: 6, famiglia: -6, allarme: 8 }, reply: 'Torta del supermercato, trentadue persone, un piccione.' },
+    { label: 'Cena a casa, poi i fra', effects: { famiglia: 14, fra: 4 }, reply: 'Ti danno le chiavi. Quelle vere.' },
+  ] },
+  { id: 'turno', title: 'Turno o lezione', ages: ['serale'], text: 'Il capo chiede un turno extra proprio nell’ora di lezione.', options: [
+    { label: 'Accetta il turno', effects: { euro: 45, voti: -8, compagni: -5 }, reply: 'Soldi veri. Il registro segna "assente".' },
+    { label: '"La sera studio"', effects: { voti: 6, rispetto: 6 }, reply: 'Ti guarda come se avessi detto una cosa strana. Poi annuisce.' },
+  ] },
+  { id: 'contratto', title: 'Contratto di prova', from: 2, ages: ['serale'], text: 'Tre mesi in magazzino. Divisa obbligatoria: niente cappuccio.', options: [
+    { label: 'Firma', effects: { euro: 60, famiglia: 12, aura: -8, fra: -4 }, reply: 'In divisa sembri un altro. In casa ti fotografano.' },
+    { label: 'Non ora', effects: { famiglia: -8, aura: 4 }, reply: '"E quando?" Domanda ancora aperta.' },
+  ] },
+  { id: 'appunti', title: 'Gli appunti', from: 2, text: 'Un compagno di classe ha saltato e ti chiede gli appunti.', options: [
+    { label: 'Passali', effects: { compagni: 14, voti: 2 }, reply: 'Ti deve un favore. Si segna tutto.' },
+    { label: '"Cavoli tuoi"', effects: { compagni: -14, aura: 3 }, reply: 'Si ricorderà. Anche questo si segna.' },
+  ] },
+  { id: 'barista', title: 'Il barista', text: '"La saracinesca è bloccata. Voi che state sempre qui, date una mano?"', options: [
+    { label: 'Tirate su la saracinesca', effects: { quartiere: 14, rispetto: 4, fra: 3 }, reply: '"Quando arriva il vigile vi faccio un fischio."' },
+    { label: '"Non è il mio lavoro"', effects: { quartiere: -12 }, reply: 'Ha già il numero in mano.' },
   ] },
 ];

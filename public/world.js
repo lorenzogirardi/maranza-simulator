@@ -1,5 +1,6 @@
 // The walkable neighbourhood: movement, map missions, patrol and drawing.
-import { blocked, BUILDINGS, canSee, findPath, GUARD_ROUTES, MARKET_DOOR, PLACES, SPOTS, WORLD } from './map.js';
+import { createIso, placeAt, unproject } from './iso.js';
+import { blocked, BUILDINGS, canSee, findPath, GUARD_ROUTES, MARKET_DOOR, PLACES, SPOTS, STREETS_X, STREETS_Y, WORLD } from './map.js';
 
 const SPEED = 230;
 // One pursuer per alarm star.
@@ -15,13 +16,16 @@ const BUBBLES = ['Bella fra', 'Wallah', 'Khalas', 'Scialla', 'Ue bro', 'Yalla', 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const doorOf = (id) => PLACES.find((p) => p.id === id).door;
 
-export function createWorld(canvas, { onArrive, onCaught, onMissionEnd }) {
+// The isometric view is the normal one; ?2d in the address keeps the flat top-down.
+const FLAT = new URLSearchParams(location.search).has('2d');
+
+export function createWorld(canvas, { onArrive, onCaught, onEscaped, onMissionEnd }) {
   const ctx = canvas.getContext('2d');
   const player = { x: 210, y: 340, path: [], facing: 0 };
   const cars = [
-    { x: 0, y: 385, v: 130, color: '#ff5a5a' },
-    { x: 1200, y: 830, v: -110, color: '#5ad1ff' },
-    { x: 500, y: 1225, v: 90, color: '#c6ff3d' },
+    { x: 0, y: 385, v: 130, color: '#ff5a5a', sprite: 'carRed2_000' },
+    { x: 700, y: 830, v: 110, color: '#5ad1ff', sprite: 'carBlue2_000' },
+    { x: 873, y: 300, v: 90, color: '#c6ff3d', sprite: 'carGreen1_004', down: true },
   ];
   const walkers = [[420, 420], [880, 700], [300, 860], [740, 450], [520, 1180]].map(([x, y], i) => (
     { x, y, homeX: x, phase: i * 1.7, say: BUBBLES[i] }
@@ -30,6 +34,8 @@ export function createWorld(canvas, { onArrive, onCaught, onMissionEnd }) {
   let outfit = new Set();
   let wanted = 0;
   let night = 0;
+  let chase = 1; // pursuer speed: neighbours who like you slow them down
+  let alert = 0; // seconds between two patrols after one gives up or catches you
   let boost = 1;
   let vehicle = null;
   let female = false;
@@ -40,6 +46,7 @@ export function createWorld(canvas, { onArrive, onCaught, onMissionEnd }) {
   let patrolCooldown = 0;
   let pendingPlace = null;
   let camera = { x: 0, y: 0 };
+  const iso = createIso(ctx);
   let scale = 1;
   let clock = 0;
   let last = 0;
@@ -51,9 +58,11 @@ export function createWorld(canvas, { onArrive, onCaught, onMissionEnd }) {
   canvas.addEventListener('pointerdown', (event) => {
     if (paused) return;
     const box = canvas.getBoundingClientRect();
-    const tap = [(event.clientX - box.left) / scale + camera.x, (event.clientY - box.top) / scale + camera.y];
-    const place = mission ? null : PLACES.find(({ rect: [x, y, w, h], door }) =>
-      (tap[0] >= x && tap[0] <= x + w && tap[1] >= y && tap[1] <= y + h) || dist(tap, door) < 60);
+    const art = [(event.clientX - box.left) / scale + camera.x, (event.clientY - box.top) / scale + camera.y];
+    const tap = FLAT ? art : unproject(...art);
+    const flat = ({ rect: [x, y, w, h] }) => tap[0] >= x && tap[0] <= x + w && tap[1] >= y && tap[1] <= y + h;
+    const place = mission ? null
+      : PLACES.find((p) => dist(tap, p.door) < 60) ?? (FLAT ? PLACES.find(flat) : placeAt(art));
     pendingPlace = place?.id ?? null;
     walkTo(place ? place.door : tap);
   });
@@ -78,8 +87,9 @@ export function createWorld(canvas, { onArrive, onCaught, onMissionEnd }) {
   }
 
   function movePlayer(dt) {
-    const kx = keys.has('ArrowRight') - keys.has('ArrowLeft');
-    const ky = keys.has('ArrowDown') - keys.has('ArrowUp');
+    let kx = keys.has('ArrowRight') - keys.has('ArrowLeft');
+    let ky = keys.has('ArrowDown') - keys.has('ArrowUp');
+    if (!FLAT && (kx || ky)) [kx, ky] = [(kx + ky) * 0.7, (ky - kx) * 0.7];
     const speed = SPEED * boost;
     if (kx || ky) {
       player.path = [];
@@ -147,17 +157,25 @@ export function createWorld(canvas, { onArrive, onCaught, onMissionEnd }) {
     }
     if (!patrol) {
       const far = SPOTS.find((s) => dist(s, [player.x, player.y]) > 500) ?? SPOTS[0];
-      patrol = { x: far[0], y: far[1], path: [], facing: 0, think: 0 };
+      patrol = { x: far[0], y: far[1], path: [], facing: 0, think: 0, lost: 0 };
     }
     patrol.think -= dt;
     if (patrol.think <= 0) {
       patrol.path = findPath([patrol.x, patrol.y], [player.x, player.y]);
       patrol.think = 0.5;
     }
-    step(patrol, PURSUERS[wanted - 1].speed, dt);
-    if (dist([patrol.x, patrol.y], [player.x, player.y]) < 30) {
+    step(patrol, PURSUERS[wanted - 1].speed * chase, dt);
+    const gap = dist([patrol.x, patrol.y], [player.x, player.y]);
+    // Stay far, or behind a wall, long enough and they give up.
+    const hidden = gap > 420 || (gap > 140 && !canSee({ ...patrol, facing: Math.atan2(player.y - patrol.y, player.x - patrol.x) }, [player.x, player.y], 420));
+    patrol.lost = hidden ? patrol.lost + dt : Math.max(0, patrol.lost - dt);
+    if (patrol.lost > 7) {
       patrol = null;
-      patrolCooldown = 25;
+      patrolCooldown = alert;
+      onEscaped();
+    } else if (gap < 30) {
+      patrol = null;
+      patrolCooldown = alert;
       player.path = [];
       onCaught();
     }
@@ -167,9 +185,8 @@ export function createWorld(canvas, { onArrive, onCaught, onMissionEnd }) {
     clock += dt;
     movePlayer(dt);
     for (const car of cars) {
-      car.x += car.v * dt;
-      if (car.x > WORLD.w + 80) car.x = -80;
-      if (car.x < -80) car.x = WORLD.w + 80;
+      if (car.down) car.y = car.y > WORLD.h + 80 ? -80 : car.y + car.v * dt;
+      else car.x = car.x > WORLD.w + 80 ? -80 : car.x + car.v * dt;
       // A bump only pushes you aside.
       if (Math.abs(car.x - player.x) < 36 && Math.abs(car.y - player.y) < 24) {
         const y = player.y + (player.y >= car.y ? 36 : -36);
@@ -208,12 +225,12 @@ export function createWorld(canvas, { onArrive, onCaught, onMissionEnd }) {
 
   function drawGround() {
     box('#242a45', [0, 0, WORLD.w, WORLD.h]);
-    for (const y of [350, 795, 1190]) {
-      box('#151830', [0, y, WORLD.w, 70]);
+    for (const [y, width] of STREETS_Y) {
+      box('#151830', [0, y, WORLD.w, width]);
       ctx.fillStyle = '#d8d27a';
       for (let x = 10; x < WORLD.w; x += 70) ctx.fillRect(x, y + 33, 30, 4);
     }
-    for (const x of [405, 850]) box('#1b1f3a', [x, 0, 46, WORLD.h]);
+    for (const [x, width] of STREETS_X) box('#1b1f3a', [x, 0, width, WORLD.h]);
   }
 
   function drawPlaces() {
@@ -316,15 +333,32 @@ export function createWorld(canvas, { onArrive, onCaught, onMissionEnd }) {
     ctx.restore();
   }
 
+  function drawSlanted(ratio, view) {
+    ctx.setTransform(ratio * scale, 0, 0, ratio * scale, 0, 0);
+    const [x, y] = iso.draw({
+      clock, player, female, outfit, vehicle, cars, mission, patrol, open,
+      walking: Boolean(player.path.length || keys.size),
+      walkers: walkers.map((w) => ({ x: w.x, y: w.y, line: Math.sin(clock * 0.7 + w.phase * 3) > 0.8 ? w.say : null })),
+      target: mission ? mission.targets[mission.done] : null,
+      pursuer: PURSUERS[Math.max(0, wanted - 1)],
+    }, view);
+    camera = { x, y };
+    if (night > 1) {
+      ctx.fillStyle = night === 2 ? '#ff8c3a26' : '#0a1050aa';
+      ctx.fillRect(0, 0, view.w, view.h);
+    }
+  }
+
   function draw() {
     const ratio = Math.min(devicePixelRatio || 1, 2);
     const width = canvas.clientWidth;
     const height = canvas.clientHeight;
     if (canvas.width !== Math.round(width * ratio)) canvas.width = Math.round(width * ratio);
     if (canvas.height !== Math.round(height * ratio)) canvas.height = Math.round(height * ratio);
-    // About 620 world units across, whatever the screen.
-    scale = Math.max(width / 620, height / WORLD.h);
+    // The same amount of neighbourhood across, whatever the screen.
+    scale = FLAT ? Math.max(width / 620, height / WORLD.h) : Math.max(width / 460, height / 1100);
     const view = { w: width / scale, h: height / scale };
+    if (!FLAT) return drawSlanted(ratio, view);
     camera = {
       x: Math.max(0, Math.min(WORLD.w - view.w, player.x - view.w / 2)),
       y: Math.max(0, Math.min(WORLD.h - view.h, player.y - view.h / 2)),
@@ -334,8 +368,9 @@ export function createWorld(canvas, { onArrive, onCaught, onMissionEnd }) {
     drawGround();
     drawPlaces();
     for (const car of cars) {
-      box(car.color, [car.x - 30, car.y - 16, 60, 32]);
-      box('#0008', [car.x - 8, car.y - 12, 20, 24]);
+      const [w, h] = car.down ? [32, 60] : [60, 32];
+      box(car.color, [car.x - w / 2, car.y - h / 2, w, h]);
+      box('#0008', [car.x - 10, car.y - 10, 20, 20]);
     }
     for (const walker of walkers) {
       drawPerson(walker.x, walker.y, '#8b6fb0');
@@ -361,8 +396,8 @@ export function createWorld(canvas, { onArrive, onCaught, onMissionEnd }) {
         box('#ff3d9a', [player.x - 30, player.y - 50, 60 * Math.min(1, mission.alert), 10]);
       }
     }
-    if (night) {
-      ctx.fillStyle = night === 1 ? '#ff8c3a22' : '#05083a66';
+    if (night > 1) {
+      ctx.fillStyle = night === 2 ? '#ff8c3a22' : '#05083a66';
       ctx.fillRect(camera.x, camera.y, view.w, view.h);
     }
   }
@@ -378,18 +413,35 @@ export function createWorld(canvas, { onArrive, onCaught, onMissionEnd }) {
 
   return {
     player,
+    // What the overview map shows.
+    get radar() {
+      return {
+        player: [player.x, player.y],
+        target: mission ? mission.targets[mission.done] : null,
+        hunters: patrol ? [[patrol.x, patrol.y]] : [],
+        guards: mission ? mission.guards.map((g) => [g.x, g.y]) : [],
+      };
+    },
     setPaused(value) {
       paused = value;
       if (value) keys.clear();
     },
-    setLook({ items, stars, movesLeft, speed, girl, places }) {
+    setLook({ items, stars, band, speed, girl, places, friendly, noisy }) {
       outfit = items;
       boost = speed;
       vehicle = items.has('mezzo');
       female = girl;
       open = new Set(places);
       wanted = stars;
-      night = 3 - movesLeft;
+      night = band;
+      chase = friendly ? 0.85 : 1;
+      alert = noisy ? 12 : 25;
+    },
+    teleport(id) {
+      [player.x, player.y] = doorOf(id);
+      player.path = [];
+      pendingPlace = null;
+      patrol = null;
     },
     walkToPlace(id) {
       pendingPlace = id;

@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buy, catalog, caught, choose, doAction, GameError, newGame, view } from './game/engine.js';
+import { buy, catalog, caught, choose, doAction, escaped, GameError, newGame, ride, VERSION, view } from './game/engine.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const MAX_BODY = 1024;
@@ -18,6 +18,12 @@ const STATIC = {
   '/world.js': ['world.js', 'text/javascript'],
   '/minigames.js': ['minigames.js', 'text/javascript'],
   '/style.css': ['style.css', 'text/css'],
+  '/iso.js': ['iso.js', 'text/javascript'],
+  '/sprites.js': ['sprites.js', 'text/javascript'],
+  '/assets/buildings.png': ['assets/buildings.png', 'image/png'],
+  '/assets/cars.png': ['assets/cars.png', 'image/png'],
+  '/assets/details.png': ['assets/details.png', 'image/png'],
+  '/assets/LICENSE.txt': ['assets/LICENSE.txt', 'text/plain'],
 };
 
 const HEADERS = {
@@ -28,7 +34,7 @@ const HEADERS = {
 function loadGames(file) {
   try {
     const saved = Object.entries(JSON.parse(readFileSync(file, 'utf8')));
-    return new Map(saved.filter(([, state]) => state.v === 2));
+    return new Map(saved.filter(([, state]) => state.v === VERSION));
   } catch (err) {
     if (err.code !== 'ENOENT') console.warn(`Salvataggi illeggibili, riparto da zero: ${err.message}`);
     return new Map();
@@ -36,7 +42,7 @@ function loadGames(file) {
 }
 
 function send(res, status, body, type = 'application/json') {
-  res.writeHead(status, { ...HEADERS, 'Content-Type': `${type}; charset=utf-8` });
+  res.writeHead(status, { ...HEADERS, 'Content-Type': type.startsWith('image/') ? type : `${type}; charset=utf-8` });
   res.end(type === 'application/json' ? JSON.stringify(body) : body);
 }
 
@@ -59,7 +65,7 @@ async function readJson(req) {
   throw new GameError('JSON non valido.');
 }
 
-export function createApp({ saveFile = join(root, 'data', 'saves-v2.json') } = {}) {
+export function createApp({ saveFile = join(root, 'data', 'saves-v3.json') } = {}) {
   const games = loadGames(saveFile);
 
   function persist() {
@@ -84,6 +90,8 @@ export function createApp({ saveFile = join(root, 'data', 'saves-v2.json') } = {
     '/api/load': ({ id }) => ({ id, state: view(find(id)) }),
     '/api/action': ({ id, action, score }) => ({ id, state: view(doAction(find(id), action, score)) }),
     '/api/caught': ({ id }) => ({ id, state: view(caught(find(id))) }),
+    '/api/escaped': ({ id }) => ({ id, state: view(escaped(find(id))) }),
+    '/api/ride': ({ id, to }) => ({ id, state: view(ride(find(id), to)) }),
     '/api/buy': ({ id, item }) => ({ id, state: view(buy(find(id), item)) }),
     '/api/choose': ({ id, option }) => ({ id, state: view(choose(find(id), option)) }),
   };

@@ -10,7 +10,7 @@ function el(tag, className, content) {
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Arrows fall in three lanes: tap the lane when the arrow reaches the line. */
-function ritmo(stage, { beep, notes = 14 }) {
+function ritmo(stage, { beep, level = 2, notes = 8 + level * 3 }) {
   const icons = ['👈', '👇', '👉'];
   const field = el('div', 'lanes');
   const info = el('p', 'score', 'Pronti…');
@@ -202,4 +202,75 @@ function zuffa(stage, { beep }) {
   });
 }
 
-export const MINIGAMES = { ritmo, memoria, mira, zuffa };
+const shuffled = (list) => list.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+
+/** Pick the sentence that works. The first answer of each question is the right one. */
+async function frase(stage, { beep, questions = [] }) {
+  const info = el('p', 'score');
+  const prompt = el('p', 'box');
+  const answers = el('div', 'stage');
+  stage.append(info, prompt, answers);
+  let right = 0;
+  for (const [index, [question, options]] of questions.entries()) {
+    info.textContent = `${index + 1}/${questions.length}`;
+    prompt.textContent = question;
+    const picked = await new Promise((resolve) => {
+      answers.replaceChildren(...shuffled(options).map((text) => {
+        const button = el('button', '', text);
+        button.type = 'button';
+        button.onclick = () => resolve(text);
+        return button;
+      }));
+    });
+    const ok = picked === options[0];
+    right += ok ? 1 : 0;
+    info.textContent = ok ? 'Funziona!' : 'Il prof sospira.';
+    beep(ok ? 520 : 180);
+    await pause(700);
+  }
+  return questions.length ? right / questions.length : 0.5;
+}
+
+/** Find the pairs before the tries run out. */
+function abbina(stage, { beep, level = 1 }) {
+  const pairs = 2 + level;
+  const icons = ['👟', '🧵', '🏷️', '👜', '🧢'].slice(0, pairs);
+  const info = el('p', 'score');
+  const grid = el('div', 'cards');
+  stage.append(info, grid);
+  let tries = pairs * 2 + 1;
+  let found = 0;
+  let open = [];
+  let locked = false;
+  const say = () => { info.textContent = `Coppie ${found}/${pairs} · tentativi ${tries}`; };
+  say();
+
+  return new Promise((resolve) => {
+    shuffled([...icons, ...icons]).forEach((icon) => {
+      const card = el('button', 'key', '❓');
+      card.type = 'button';
+      card.onclick = async () => {
+        if (locked || card.textContent !== '❓') return;
+        card.textContent = icon;
+        open.push(card);
+        if (open.length < 2) return;
+        locked = true;
+        tries -= 1;
+        if (open[0].textContent === open[1].textContent) {
+          found += 1;
+          beep(520);
+        } else {
+          await pause(650);
+          open.forEach((c) => { c.textContent = '❓'; });
+        }
+        open = [];
+        locked = false;
+        say();
+        if (found === pairs || !tries) setTimeout(() => resolve(found / pairs), 500);
+      };
+      grid.append(card);
+    });
+  });
+}
+
+export const MINIGAMES = { ritmo, memoria, mira, zuffa, frase, abbina };

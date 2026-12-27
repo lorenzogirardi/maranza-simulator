@@ -2,6 +2,10 @@
 
 export const WORLD = { w: 1200, h: 1600 };
 
+// Streets as [start, width]: no building may stand on them.
+export const STREETS_X = [[405, 46], [850, 46]];
+export const STREETS_Y = [[350, 70], [795, 70], [1190, 70]];
+
 export const PLACES = [
   { id: 'casa', name: 'Casa', icon: '🏠', rect: [80, 90, 260, 170], door: [210, 310], color: '#8a5a44' },
   { id: 'scuola', name: 'ITIS Bollette', icon: '🏫', rect: [480, 70, 330, 180], door: [645, 300], color: '#7d6a9c' },
@@ -9,10 +13,10 @@ export const PLACES = [
   { id: 'ciambella', name: 'Gran Ciambella', icon: '🛍️', rect: [60, 480, 340, 220], door: [230, 750], color: '#b0487a' },
   { id: 'piazzale', name: 'Piazzale', icon: '🛵', rect: [470, 520, 330, 260], door: [630, 650], color: '#2f3358', open: true },
   { id: 'bus', name: 'Fermata 91', icon: '🚌', rect: [930, 540, 150, 60], door: [1010, 650], color: '#c9a227' },
-  { id: 'lido', name: 'Lido', icon: '🏊', rect: [840, 900, 300, 200], door: [990, 1150], color: '#2b8fb3' },
-  { id: 'lago', name: 'Lago', icon: '🌊', rect: [650, 1290, 490, 250], door: [590, 1410], color: '#1f5f8f' },
+  { id: 'lido', name: 'Lido', icon: '🏊', rect: [920, 900, 240, 200], door: [1040, 1150], color: '#2b8fb3' },
+  { id: 'lago', name: 'Lago', icon: '🌊', rect: [930, 1290, 230, 250], door: [890, 1410], color: '#1f5f8f' },
   { id: 'rivale', name: 'Quartiere Sette', icon: '🧢', rect: [100, 1310, 300, 180], door: [250, 1270], color: '#2f6b4f' },
-  { id: 'tv', name: 'TeleAllarme', icon: '📺', rect: [430, 900, 200, 210], door: [530, 1150], color: '#8f2f3f' },
+  { id: 'tv', name: 'TeleAllarme', icon: '📺', rect: [550, 900, 200, 210], door: [650, 1150], color: '#8f2f3f' },
 ];
 
 const DECOR = [

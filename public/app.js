@@ -1,12 +1,14 @@
-import { PLACES } from './map.js';
+import { BUILDINGS, PLACES, STREETS_X, STREETS_Y, WORLD } from './map.js';
 import { MINIGAMES } from './minigames.js';
 import { createWorld } from './world.js';
 
 const STORE = 'maranza-id';
 const HINTS = 'maranza-hints';
-const BARS = [['aura', 'Aura'], ['rispetto', 'Rispetto'], ['partner', 'Partner'], ['famiglia', 'Famiglia'], ['fra', 'I fra'], ['hype', 'Hype'], ['voti', 'Voti'], ['allarme', 'Allarme TG'], ['batteria', 'Batteria']];
-const LABELS = { euro: '€', merce: 'merce', aura: 'aura', rispetto: 'rispetto', partner: 'partner', famiglia: 'famiglia', fra: 'fra', hype: 'hype', voti: 'voti', allarme: 'allarme', batteria: 'batteria' };
-const BAD = new Set(['allarme']);
+const BARS = [['aura', 'Aura'], ['rispetto', 'Rispetto'], ['partner', 'Partner'], ['famiglia', 'Famiglia'], ['hype', 'Hype'], ['voti', 'Voti'], ['guai', 'Guai'], ['allarme', 'Allarme TG'], ['batteria', 'Batteria']];
+const GROUPS = [['fra', 'I fra'], ['compagni', 'Compagni'], ['sette', 'Quartiere 7'], ['quartiere', 'Adulti']];
+const BAND_ICONS = ['🌅', '☀️', '🌆', '🌙'];
+const LABELS = { euro: '€', merce: 'merce', aura: 'aura', rispetto: 'rispetto', partner: 'partner', famiglia: 'famiglia', fra: 'fra', hype: 'hype', voti: 'voti', guai: 'guai', allarme: 'allarme', compagni: 'compagni', sette: 'sette', quartiere: 'adulti', batteria: 'batteria' };
+const BAD = new Set(['guai', 'allarme']);
 const HOW_TO = {
   giro: 'Tocca la mappa e raggiungi tutti i segnali prima che scada il tempo.',
   furtivo: 'Raggiungi il segnale senza farti vedere: stai fuori dai coni gialli.',
@@ -14,6 +16,8 @@ const HOW_TO = {
   memoria: 'Guarda la sequenza e ripetila.',
   mira: 'Tocca ORA quando la tacca è nella zona verde.',
   zuffa: 'Tocca SPINGI più veloce che puoi.',
+  frase: 'Leggi e tocca la risposta migliore.',
+  abbina: 'Gira due carte alla volta.',
 };
 
 const $ = (selector) => document.querySelector(selector);
@@ -53,6 +57,7 @@ const button = (label, onclick, props = {}) => el('button', label, { type: 'butt
 export const world = createWorld($('#world'), {
   onArrive: openPlace,
   onCaught: () => send('/api/caught', {}),
+  onEscaped: () => send('/api/escaped', {}),
   onMissionEnd: (score) => {
     $('#mission').hidden = true;
     stageDone(score);
@@ -133,17 +138,30 @@ async function send(path, body) {
 function render() {
   const { stars } = state;
   $('#hud').hidden = false;
-  $('#clock').textContent = `Cap ${state.chapter} · G ${state.day} ${'●'.repeat(state.moves)}${'○'.repeat(3 - state.moves)}`;
+  $('#clock').textContent = `C${state.chapter}·G${state.day} ${BAND_ICONS[state.band]}${state.school ? '🏫' : ''}`;
   $('#money').textContent = `${state.euro} €`;
-  $('#stars').textContent = '★'.repeat(stars);
-  $('#stats').replaceChildren(...BARS.map(([key, label]) => {
-    const row = el('div', undefined, { className: BAD.has(key) && state[key] >= 60 ? 'stat warn' : 'stat' });
+  $('#stars').textContent = stars ? `★${stars}` : '';
+  const bar = ([key, label]) => {
+    const row = el('div', undefined, { className: BAD.has(key) && state[key] >= 50 ? 'stat warn' : 'stat' });
     row.append(el('span', label), el('progress', undefined, { max: 100, value: state[key] }), el('span', state[key]));
     return row;
-  }));
+  };
+  const lessons = catalog.subjects.map((s) => `${s.name} ${'★'.repeat(state.materie[s.id])}${'☆'.repeat(s.max - state.materie[s.id])}`);
+  $('#stats').replaceChildren(
+    ...BARS.map(bar),
+    el('p', 'Gruppi', { className: 'dim' }),
+    ...GROUPS.map(bar),
+    el('p', 'Materie', { className: 'dim' }),
+    el('p', lessons.join(' · ')),
+  );
   const items = new Set(catalog.items.filter((i) => state.items.includes(i.id)).map((i) => i.slot));
-  const speed = Math.max(1, ...catalog.items.filter((i) => state.items.includes(i.id)).map((i) => i.speed ?? 1));
-  world.setLook({ items, stars, movesLeft: state.moves, speed, girl: state.genere === 'f', places: state.places });
+  // A monopattino with a flat battery is just something to push.
+  const ride = Math.max(1, ...catalog.items.filter((i) => state.items.includes(i.id)).map((i) => (i.id === 'monopattino' && state.batteria < 10 ? 1 : i.speed ?? 1)));
+  world.setLook({
+    items, stars, band: state.band, girl: state.genere === 'f', places: state.places,
+    speed: ride * (1 + state.materie.fisica * 0.04),
+    friendly: state.quartiere >= 60, noisy: state.allarme >= 50,
+  });
   $('#places').replaceChildren(...PLACES.filter((p) => state.places.includes(p.id)).map((p) => button(p.icon, () => {
     if (!world.status) world.walkToPlace(p.id);
   }, { title: p.name, ariaLabel: p.name })));
@@ -175,10 +193,14 @@ function showScreen() {
 function showStart() {
   const name = el('input', undefined, { id: 'nome', maxLength: 20, placeholder: 'Come ti chiamano, fra?', autocomplete: 'off' });
   const choice = { genere: 'm', partner: 'tipa', eta: 18 };
+  const ageNote = el('p', undefined, { className: 'dim' });
+  const describe = () => { ageNote.textContent = catalog.ages.find((a) => choice.eta >= a.min && choice.eta <= a.max).intro; };
+  describe();
   const row = (label, key, options) => {
     const node = el('div', undefined, { className: 'choice' });
     const buttons = options.map(([value, text]) => button(text, () => {
       choice[key] = value;
+      describe();
       buttons.forEach((b, i) => b.classList.toggle('on', options[i][0] === value));
     }, { className: choice[key] === value ? 'on' : '' }));
     node.append(el('span', label), ...buttons);
@@ -191,6 +213,7 @@ function showStart() {
     row('Sei', 'genere', [['m', 'Ragazzo'], ['f', 'Ragazza']]),
     row('Stai con', 'partner', [['tipa', 'La tipa'], ['tipo', 'Il tipo']]),
     row('Età', 'eta', [16, 17, 18, 19, 20, 21].map((n) => [n, String(n)])),
+    ageNote,
     button('Inizia', () => send('/api/new', { nome: name.value, ...choice }), { className: 'primary' }),
   );
   $('#close').hidden = true;
@@ -225,8 +248,33 @@ function openPlace(placeId) {
     node.append(el('small', action.missing ? `${action.main ? 'Missione del capitolo · ' : ''}${action.missing}` : summary(action)));
     return node;
   });
-  if (placeId === 'ciambella') choices.push(button('🛒 Negozio', openShop, { className: 'primary' }));
+  if (placeId === 'ciambella' && !state.night) choices.push(button('🛒 Negozio', openShop, { className: 'primary' }));
+  if (placeId === 'bus') {
+    choices.push(el('p', 'Sali sul 91 (2 €, non consuma tempo)', { className: 'dim' }));
+    for (const to of PLACES.filter((p) => p.id !== 'bus' && state.places.includes(p.id))) {
+      choices.push(button(`${to.icon} ${to.name}`, () => rideTo(to.id)));
+    }
+  }
   openSheet(`${place.icon} ${place.name}`, ...choices);
+  $('#close').hidden = false;
+}
+
+async function rideTo(to) {
+  await send('/api/ride', { to });
+  world.teleport(to);
+}
+
+// The clock: what time it is, what your age expects, and a way to let the band pass.
+function openClock() {
+  if (!state || state.event || state.ending || world.status) return;
+  const now = state.bands[state.band];
+  openSheet(
+    `${BAND_ICONS[state.band]} ${now}, giorno ${state.day} di ${state.days}`,
+    el('p', state.age, { className: 'box' }),
+    ...(state.school ? [el('p', 'Adesso c’è lezione: se fai altro risulti assente.')] : []),
+    ...(state.night ? [el('p', 'Coprifuoco: uscire costa Famiglia, Guai e batteria.')] : []),
+    button(state.night ? '🛏️ Vai a dormire' : '⏭️ Lascia passare', () => send('/api/action', { action: 'aspetta' }), { className: 'primary' }),
+  );
   $('#close').hidden = false;
 }
 
@@ -286,8 +334,10 @@ async function play(stage) {
     $('#close').hidden = true;
     // A strong aura helps in challenges.
     const bonus = state.aura >= 50 ? 0.1 : 0;
-    const score = await MINIGAMES[stage.type](box, { beep, icons: stage.icons });
-    stageDone(Math.min(1, score + bonus));
+    const skill = { ritmo: state.materie.musica, zuffa: state.materie.fisica }[stage.type] ?? 0;
+    const score = await MINIGAMES[stage.type](box, { beep, icons: stage.icons, level: stage.level, questions: stage.questions });
+    // Lessons are marked on what you did, not on your jacket.
+    stageDone(stage.level ? score : Math.min(1, score + bonus + skill * 0.05));
   } else {
     closeSheet();
     $('#mission').hidden = false;
@@ -300,7 +350,7 @@ function showHints() {
   localStorage.setItem(HINTS, '1');
   toast('👆 Tocca un punto della mappa per camminare');
   setTimeout(() => toast('🟢 Tocca un luogo per entrare e scegliere cosa fare'), 2500);
-  setTimeout(() => toast('● Ogni attività usa una mossa: ne hai 3 al giorno'), 5000);
+  setTimeout(() => toast('🕒 Ogni attività usa una fascia oraria: tocca l’orologio'), 5000);
 }
 
 setInterval(() => {
@@ -309,8 +359,80 @@ setInterval(() => {
 }, 200);
 
 $('#close').addEventListener('click', closeSheet);
+$('#clock').addEventListener('click', openClock);
 $('#abort').addEventListener('click', () => world.abortMission());
-$('#toggle-stats').addEventListener('click', () => { $('#stats').hidden = !$('#stats').hidden; });
+// One drop-down at a time: the overview map or the statistics.
+function toggle(panel) {
+  const show = $(panel).hidden;
+  $('#stats').hidden = true;
+  $('#map').hidden = true;
+  $(panel).hidden = !show;
+  $('#toggle-map').setAttribute('aria-expanded', String(!$('#map').hidden));
+  if (!$('#map').hidden) drawMap();
+}
+
+function drawMap() {
+  if (!state || $('#map').hidden) return;
+  const ctx = $('#minimap').getContext('2d');
+  const radar = world.radar;
+  const dot = ([x, y], radius, color) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  const label = (value, x, y, size) => {
+    ctx.font = `bold ${size}px system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(value, x, y);
+  };
+  ctx.setTransform($('#minimap').width / WORLD.w, 0, 0, $('#minimap').height / WORLD.h, 0, 0);
+  ctx.fillStyle = '#242a45';
+  ctx.fillRect(0, 0, WORLD.w, WORLD.h);
+  ctx.fillStyle = '#151830';
+  for (const [y, width] of STREETS_Y) ctx.fillRect(0, y, WORLD.w, width);
+  for (const [x, width] of STREETS_X) ctx.fillRect(x, 0, width, WORLD.h);
+  ctx.fillStyle = '#454a70';
+  for (const { rect: [x, y, w, h], label: name } of BUILDINGS) {
+    ctx.fillStyle = '#454a70';
+    ctx.fillRect(x, y, w, h);
+    if (name) label(name, x + w / 2, y + h / 2 + 14, 36);
+  }
+  for (const place of PLACES) {
+    const [x, y, w, h] = place.rect;
+    const open = state.places.includes(place.id);
+    ctx.fillStyle = open ? place.color : '#353a55';
+    ctx.fillRect(x, y, w, h);
+    const main = state.actions.some((a) => a.main && a.at === place.id);
+    label(open ? `${main ? '⭐' : ''}${place.icon}` : '🔒', x + w / 2, y + h / 2, 62);
+    label(place.name, x + w / 2, y + h / 2 + 52, 40);
+  }
+  radar.guards.forEach((g) => dot(g, 22, '#2f6fd0'));
+  radar.hunters.forEach((h) => dot(h, 26, '#ff5a5a'));
+  if (radar.target) dot(radar.target, 30, '#ff3d9a');
+  dot(radar.player, 34, '#000');
+  dot(radar.player, 26, '#c6ff3d');
+  label('TU', radar.player[0], radar.player[1] - 46, 44);
+}
+
+$('#minimap').addEventListener('pointerdown', (event) => {
+  const box = $('#minimap').getBoundingClientRect();
+  const x = ((event.clientX - box.left) / box.width) * WORLD.w;
+  const y = ((event.clientY - box.top) / box.height) * WORLD.h;
+  const place = PLACES.find(({ rect: [px, py, w, h] }) => x >= px - 30 && x <= px + w + 30 && y >= py - 30 && y <= py + h + 30);
+  if (!place || world.status) return;
+  if (!state.places.includes(place.id)) {
+    toast(`🔒 ${place.name}: si apre più avanti nella storia`);
+    return;
+  }
+  toggle('#map');
+  world.walkToPlace(place.id);
+});
+
+setInterval(drawMap, 200);
+$('#toggle-stats').addEventListener('click', () => toggle('#stats'));
+$('#toggle-map').addEventListener('click', () => toggle('#map'));
 $('#mute').addEventListener('click', () => {
   muted = !muted;
   $('#mute').textContent = muted ? '🔇' : '🔊';
