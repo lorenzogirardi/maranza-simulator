@@ -451,7 +451,7 @@ export function createWorld(canvas, { onArrive, onCaught, onEscaped, onMissionEn
     },
     setLook({ items, stars, band, speed, girl, places, friendly, noisy, aura, crowd }) {
       // Each one gets a fixed spot beside the door, so they do not stand on each other.
-      const spot = { miri: [-90, -70], dema: [20, 125], tito: [100, -80], partner: [130, 0] };
+      const spot = { jess: [-90, -70], dema: [20, 125], tito: [100, -80], partner: [130, 0] };
       // Where the door is above the building, "in front" means further up.
       const side = (id) => { const p = PLACES.find((q) => q.id === id); return p.door[1] < p.rect[1] ? -1 : 1; };
       people = crowd.map((p) => ({ ...p, x: doorOf(p.at)[0] + spot[p.id][0], y: doorOf(p.at)[1] + spot[p.id][1] * side(p.at) }));

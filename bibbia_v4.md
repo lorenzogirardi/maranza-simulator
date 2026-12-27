@@ -65,7 +65,7 @@ Regola: una o due parole di slang per frase. Le parole arabe sono lessico di gru
 
 ## 6. Personaggi
 
-Nomi di lavoro: Miri, Dema, Tito (i fra), Gianmaria (la posa). Da confermare. Cast giovane tra **16 e 21 anni**. [I]
+Nomi di lavoro: Jess, Dema, Tito (i fra), Gianmaria (la posa). Da confermare. Cast giovane tra **16 e 21 anni**. [I]
 
 - **Protagonista:** ragazzo o ragazza, scelto all'inizio insieme all'età (16–21), senza origine né cognome. Stesse missioni, stessi mezzi, stesse statistiche. [I]
 - **La tipa** si chiama **Fede** (il tipo per ora non ha nome). [I]
@@ -208,7 +208,7 @@ Chi resta single salta gli obiettivi dell'anniversario, non i giorni. Un finale 
 
 ### 7.12 Fra e partner in strada
 
-- Miri, Dema, Tito e il partner stanno sulla mappa; toccandoli dicono una battuta.
+- Jess, Dema, Tito e il partner stanno sulla mappa; toccandoli dicono una battuta.
 - Ogni tanto uno chiede di raggiungerlo (❗): aspetta 3 fasce. Andare usa una fascia e rende; avvisare che non si va costa la metà; sparire costa tutto.
 
 ### 7.13 Scelte che tornano

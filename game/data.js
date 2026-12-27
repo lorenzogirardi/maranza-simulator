@@ -85,7 +85,7 @@ export const ACTIONS = {
     at: 'piazzale', name: 'Stai coi fra',
     mission: { type: 'memoria', hint: 'La stretta di mano del gruppo. Non sbagliare.' },
     effects: { fra: 12, aura: 4, voti: -2, batteria: -12 },
-    lines: ['"Bella fra." "Bella." Segue un’ora di silenzio di altissimo livello.', 'Miri spiega il piano della serata. Dema e Tito fingono di averlo capito.'],
+    lines: ['"Bella fra." "Bella." Segue un’ora di silenzio di altissimo livello.', 'Jess spiega il piano della serata. Dema e Tito fingono di averlo capito.'],
   },
   ora: {
     at: 'piazzale', name: 'Un’ora con {partner}', partner: true,
@@ -266,7 +266,7 @@ export const CHAPTERS = [
     title: 'Il Piazzale', opens: ['casa', 'piazzale'], at: 'piazzale', name: 'Il saluto', days: 2, needs: { fra: 45, aura: 25 },
     stages: [
       stage('memoria', 'Preparazione: il saluto in undici passaggi.'),
-      stage('giro', 'Azione: raccogli Miri, Dema e Tito.', { count: 3, time: 30, icon: '🧢' }),
+      stage('giro', 'Azione: raccogli Jess, Dema e Tito.', { count: 3, time: 30, icon: '🧢' }),
     ],
     finale: 'fin1',
   },
@@ -316,10 +316,10 @@ export const CHAPTERS = [
 export const FINALES = {
   fin1: {
     title: 'Adesso sei dei nostri',
-    text: 'Miri chiede: "Regola del gruppo?"',
+    text: 'Jess chiede: "Regola del gruppo?"',
     options: [
-      { label: '"Nessuno resta indietro"', effects: { fra: 10, rispetto: 5 }, reply: 'Miri annuisce. È il massimo che fa.' },
-      { label: '"Vestirsi bene"', effects: { aura: 10 }, reply: 'Dema applaude. Miri no.' },
+      { label: '"Nessuno resta indietro"', effects: { fra: 10, rispetto: 5 }, reply: 'Jess annuisce. È il massimo che fa.' },
+      { label: '"Vestirsi bene"', effects: { aura: 10 }, reply: 'Dema applaude. Jess no.' },
     ],
   },
   fin2: {
@@ -350,7 +350,7 @@ export const FINALES = {
     title: 'Il mattino dopo',
     text: 'Il piazzale del lago è pieno di lattine e telecamere.',
     options: [
-      { label: 'Resta a pulire coi fra', effects: { rispetto: 12, fra: 8, allarme: -15 }, reply: 'Miri distribuisce i sacchi. Il TG non lo riprende.' },
+      { label: 'Resta a pulire coi fra', effects: { rispetto: 12, fra: 8, allarme: -15 }, reply: 'Jess distribuisce i sacchi. Il TG non lo riprende.' },
       { label: 'Posta il video e sparisci', effects: { hype: 15, aura: 8, allarme: 14, rispetto: -5 }, reply: 'Due milioni di views. Zero sacchi.' },
     ],
   },
@@ -407,7 +407,7 @@ export const EVENTS = [
     { label: 'Metti 30 €', later: { id: 'demaRende', days: 3 }, effects: { euro: -30, fra: 16, rispetto: 6 }, reply: 'Giura che ridà tutto. Wallah. Vedremo.' },
     { label: 'Digli di parlarne a casa', later: { id: 'demaCasa', days: 2 }, effects: { fra: -8, famiglia: 6, rispetto: 2 }, reply: '"Sei cambiat{a}." Sono passati quattro minuti.' },
   ] },
-  { id: 'miri', title: 'Il piano di Miri', text: 'Miri ha organizzato tutto: turni, soldi, vie di fuga. Manca che qualcuno ascolti.', options: [
+  { id: 'jess', title: 'Il piano di Jess', text: 'Jess ha organizzato tutto: turni, soldi, vie di fuga. Manca che qualcuno ascolti.', options: [
     { label: 'Fai come dice', effects: { fra: 8, rispetto: 4, allarme: -8 }, reply: 'Funziona. Come sempre.' },
     { label: 'Improvvisa', effects: { aura: 6, fra: -5, allarme: 10 }, reply: '"Bravo genio." Funziona a metà.' },
   ] },
@@ -448,13 +448,13 @@ export const EVENTS = [
     { label: '"E io?"', effects: { partner: -16 }, reply: '"Appunto. Sempre tu."' },
   ] },
   { id: 'commenti', title: 'Due pesi', only: 'f', text: 'Stesso video, voi e i ragazzi. Sotto il tuo scrivono che "una ragazza certe cose non le fa".', options: [
-    { label: 'Rispondi con un video', effects: { aura: 8, rispetto: 4, famiglia: -3 }, reply: 'Miri lo condivide: "Lo dicevano anche a me."' },
+    { label: 'Rispondi con un video', effects: { aura: 8, rispetto: 4, famiglia: -3 }, reply: 'Jess lo condivide: "Lo dicevano anche a me."' },
     { label: 'Parlane in casa prima che arrivi', effects: { famiglia: 10, aura: -3 }, reply: 'Si arrabbiano. Con chi ha scritto.' },
     { label: 'Blocca e vai avanti', effects: { allarme: -4 }, reply: 'Domani ne scrivono altri. Oggi no.' },
   ] },
-  { id: 'miricommenti', title: 'Due pesi', only: 'm', text: 'Stesso video, voi e Miri. Sotto ci sei tu "il grande", lei quella da insultare.', options: [
-    { label: 'Chiedi a Miri cosa serve', effects: { fra: 8, rispetto: 7 }, reply: '"Che non faccia finta di niente." Fatto.' },
-    { label: 'Fai finta di niente', effects: { rispetto: -6, fra: -6 }, reply: 'Miri se n’è accorta.' },
+  { id: 'jesscommenti', title: 'Due pesi', only: 'm', text: 'Stesso video, voi e Jess. Sotto ci sei tu "il grande", lei quella da insultare.', options: [
+    { label: 'Chiedi a Jess cosa serve', effects: { fra: 8, rispetto: 7 }, reply: '"Che non faccia finta di niente." Fatto.' },
+    { label: 'Fai finta di niente', effects: { rispetto: -6, fra: -6 }, reply: 'Jess se n’è accorta.' },
   ] },
   { id: 'limite', title: 'Il cliente esagera', from: 3, text: '"Cento euro: fai brutto a quel signore alla fermata."', options: [
     { label: '"No"', effects: { rispetto: 8, quartiere: 4 }, reply: 'Il signore non saprà mai niente. Meglio così.' },
@@ -537,17 +537,17 @@ export const EVENTS = [
 
 // Friends and partner on the map. A request waits a few bands, then it is missed.
 export const PEOPLE = {
-  miri: { name: 'Miri', color: '#e2558f', female: true, lines: ['"Ho un piano. Ascolta, stavolta."', '"Se vi fanno domande, rispondo io."', '"Hai mangiato?"'] },
+  jess: { name: 'Jess', color: '#e2558f', female: true, lines: ['"Ho un piano. Ascolta, stavolta."', '"Se vi fanno domande, rispondo io."', '"Hai mangiato?"'] },
   dema: { name: 'Dema', color: '#2f9e6e', lines: ['"Wallah stavolta li ridò."', '"Hai visto il mio video? Sii sincero."', '"Bella fra."'] },
   tito: { name: 'Tito', color: '#d9832f', lines: ['"Non sono stato io. Qualunque cosa sia."', '"Mio padre ha le ciabatte nuove. Stai attento."', '"Due tiri?"'] },
   partner: { name: '{Partner}', color: '#8a5bd1', lines: ['"Stasera ci sei o ci sei in foto?"', '"Ho il colloquio. Incrocia le dita."', '"Il tuo cappuccio lo tengo io."'] },
 };
 
 export const REQUESTS = [
-  { id: 'beat', who: 'miri', at: 'piazzale', text: 'Miri vuole provare il piano della serata.', effects: { fra: 5, rispetto: 3 }, miss: { fra: -8 } },
+  { id: 'beat', who: 'jess', at: 'piazzale', text: 'Jess vuole provare il piano della serata.', effects: { fra: 5, rispetto: 3 }, miss: { fra: -8 } },
   { id: 'panchina', who: 'dema', at: 'piazzale', text: 'Dema deve raccontare una cosa. Urgentissima.', effects: { fra: 5, aura: 3 }, miss: { fra: -7 } },
   { id: 'spesa', who: 'tito', at: 'casa', text: 'Tito porta su un armadio e ha bisogno di braccia.', effects: { fra: 4, quartiere: 6 }, miss: { fra: -6, quartiere: -3 } },
-  { id: 'compiti', who: 'miri', at: 'scuola', from: 2, text: 'Miri ripassa in ITIS. "Vieni o resti ignorante."', effects: { voti: 7, compagni: 8, fra: 2 }, miss: { fra: -6, compagni: -4 } },
+  { id: 'compiti', who: 'jess', at: 'scuola', from: 2, text: 'Jess ripassa in ITIS. "Vieni o resti ignorante."', effects: { voti: 7, compagni: 8, fra: 2 }, miss: { fra: -6, compagni: -4 } },
   { id: 'strofa', who: 'dema', at: 'saletta', from: 2, text: 'Dema ha prenotato la saletta e non ha il testo.', effects: { fra: 4, hype: 8 }, miss: { fra: -8 } },
   { id: 'vetrine', who: 'partner', at: 'ciambella', from: 3, partner: true, text: '{Partner} è alla Ciambella e vuole compagnia.', effects: { partner: 14, rispetto: 2 }, miss: { partner: -12 } },
   { id: 'panino', who: 'partner', at: 'piazzale', partner: true, text: '{Partner} ha due panini e venti minuti.', effects: { partner: 12 }, miss: { partner: -10 } },

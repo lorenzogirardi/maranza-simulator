@@ -1,0 +1,12 @@
+:root { color-scheme: dark; }
+body { margin: 0 auto; max-width: 52rem; padding: 1rem; background: #14121a; color: #eee; font: 1rem/1.5 system-ui, sans-serif; }
+h1, h2 { color: #b6ff3b; }
+h2 { font-size: 1.1rem; margin-top: 2rem; }
+dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .5rem; }
+dl div { background: #221f2c; border-radius: .6rem; padding: .7rem; }
+dt { font-size: .8rem; color: #aaa; }
+dd { margin: 0; font-size: 1.4rem; font-weight: 700; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid #333; white-space: nowrap; }
+meter { width: 100%; min-width: 6rem; }

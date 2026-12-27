@@ -3,6 +3,11 @@ import { MINIGAMES } from './minigames.js';
 import { createWorld } from './world.js';
 
 const STORE = 'maranza-id';
+// A random id, only to count players in the statistics. Plain http has no randomUUID.
+const VISITOR = 'maranza-visitor';
+if (!localStorage.getItem(VISITOR)) {
+  localStorage.setItem(VISITOR, Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join(''));
+}
 const HINTS = 'maranza-hints';
 const BARS = [['aura', 'Aura'], ['rispetto', 'Rispetto'], ['partner', 'Partner'], ['famiglia', 'Famiglia'], ['hype', 'Hype'], ['voti', 'Voti'], ['guai', 'Guai'], ['allarme', 'Allarme TG'], ['batteria', 'Batteria']];
 const MAIN_BARS = new Set(['aura', 'rispetto', 'famiglia', 'guai']); // the rest is one tap away
@@ -81,7 +86,7 @@ function openSheet(title, ...content) {
 async function api(path, body) {
   const res = await fetch(`.${path}`, body && {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-Visitor': localStorage.getItem(VISITOR) },
     body: JSON.stringify(body),
   });
   const data = await res.json();

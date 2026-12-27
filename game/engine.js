@@ -537,7 +537,7 @@ function stagesOf(state, action) {
 function peopleOf(state, places, request) {
   const around = {};
   if (state.band !== NIGHT) {
-    Object.assign(around, { miri: 'piazzale', dema: 'piazzale', tito: 'piazzale' });
+    Object.assign(around, { jess: 'piazzale', dema: 'piazzale', tito: 'piazzale' });
     if (!state.single && state.band > 0) around.partner = state.band === 2 && places.includes('ciambella') ? 'ciambella' : 'piazzale';
   }
   if (request) around[request.who] = request.at;

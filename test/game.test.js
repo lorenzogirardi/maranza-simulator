@@ -7,6 +7,7 @@ import { ACTIONS, CHAPTERS, EVENTS, FINALES, ITEMS, MAX_DAYS } from '../game/dat
 import { buy, caught, choose, doAction, GameError, meet, newGame, stars, view } from '../game/engine.js';
 import { blocked, BUILDINGS, findPath, GUARD_ROUTES, MARKET_DOOR, PLACES, SPOTS, STREETS_X, STREETS_Y, WORLD } from '../public/map.js';
 import { createApp } from '../server.js';
+import { createStats, IDLE_MS } from '../game/stats.js';
 
 const game = (options = {}, seed = 1) => newGame({ nome: 'Test', ...options }, seed);
 const LOOKS = [['m', 'tipa'], ['m', 'tipo'], ['f', 'tipa'], ['f', 'tipo']];
@@ -235,7 +236,7 @@ test('lessons raise levels up to three, then close', () => {
 test('a friend waits a few bands, then it is a no-show', () => {
   const ask = () => Object.assign(game({}, 6), { request: { id: 'beat', until: 3 } });
   assert.equal(view(ask()).request.at, 'piazzale');
-  assert.ok(view(ask()).people.find((p) => p.id === 'miri').urgent);
+  assert.ok(view(ask()).people.find((p) => p.id === 'jess').urgent);
   const there = ask();
   meet(there);
   assert.deepEqual([there.fra, there.band, there.request], [35, 1, null]);
@@ -333,4 +334,55 @@ test('HTTP API: new game, move, reload from disk, bad input', async (t) => {
 
   const reloaded = await (await post(await start(), '/api/load', JSON.stringify({ id }))).json();
   assert.equal(reloaded.state.fra, 42);
+});
+
+test('statistics page: off without password, protected with it, counts players and time', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'maranza-'));
+  const serve = async (options) => {
+    const server = createApp({ saveFile: join(dir, 'saves.json'), ...options });
+    await new Promise((done) => server.listen(0, '127.0.0.1', done));
+    return [server, `http://127.0.0.1:${server.address().port}`];
+  };
+  const basic = (password) => ({ Authorization: `Basic ${Buffer.from(`x:${password}`).toString('base64')}` });
+  const [off, offBase] = await serve({ statsPassword: '' });
+  const [on, base] = await serve({ statsPassword: 'prova-solo-nei-test' });
+  try {
+    assert.equal((await fetch(`${offBase}/stats`)).status, 404);
+    assert.equal((await fetch(`${base}/stats`)).status, 401);
+    await fetch(`${base}/`);
+    const post = (path, body) => fetch(base + path, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Visitor': 'visitatore-1' }, body: JSON.stringify(body),
+    }).then((r) => r.json());
+    const { id } = await post('/api/new', { nome: 'NomeSegreto' });
+    await post('/api/new', {});
+    await post('/api/action', { id, action: 'aspetta' });
+    const page = await fetch(`${base}/stats`, { headers: basic('prova-solo-nei-test') });
+    assert.equal(page.status, 200);
+    const html = await page.text();
+    assert.match(html, /<dt>Giocatori<\/dt><dd>1<\/dd>/);
+    assert.match(html, /<dt>Partite avviate<\/dt><dd>2<\/dd>/);
+    assert.match(html, /<dt>Partite con almeno una mossa<\/dt><dd>1<\/dd>/);
+    assert.ok(!html.includes('NomeSegreto') && !html.includes('visitatore-1'));
+    for (let i = 0; i < 5; i += 1) assert.equal((await fetch(`${base}/stats`, { headers: basic('sbagliata') })).status, 401);
+    assert.equal((await fetch(`${base}/stats`, { headers: basic('prova-solo-nei-test') })).status, 429);
+  } finally {
+    off.close();
+    on.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('play time ignores long pauses', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'maranza-'));
+  let time = Date.parse('2026-12-27T12:00:00Z');
+  const stats = createStats(join(dir, 'stats.json'), () => time);
+  const state = newGame();
+  stats.record({ id: 'a', state, created: true });
+  time += 60_000;
+  stats.record({ id: 'a', state, move: true });
+  time += IDLE_MS + 1;
+  stats.record({ id: 'a', state, move: true });
+  assert.equal(stats.summary().ms, 60_000);
+  assert.equal(stats.summary().moves, 2);
+  rmSync(dir, { recursive: true, force: true });
 });
