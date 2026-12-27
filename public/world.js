@@ -2,7 +2,14 @@
 import { blocked, BUILDINGS, canSee, findPath, GUARD_ROUTES, MARKET_DOOR, PLACES, SPOTS, WORLD } from './map.js';
 
 const SPEED = 230;
-const PATROL_SPEED = 150;
+// One pursuer per alarm star.
+const PURSUERS = [
+  { label: '🎫 Controllori', color: '#2f6fd0', speed: 115 },
+  { label: '🚨 Vigili', color: '#1f4fa0', speed: 135 },
+  { label: '🩴 Papà di Tito', color: '#7a5a3a', speed: 150 },
+  { label: '📋 Il preside', color: '#555a70', speed: 160 },
+  { label: '📺 La troupe', color: '#8f2f3f', speed: 170 },
+];
 const REACH = 46;
 const BUBBLES = ['Bella fra', 'Wallah', 'Khalas', 'Scialla', 'Ue bro', 'Yalla', 'Che drip', 'Raga, il bus'];
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -23,6 +30,10 @@ export function createWorld(canvas, { onArrive, onCaught, onMissionEnd }) {
   let outfit = new Set();
   let wanted = 0;
   let night = 0;
+  let boost = 1;
+  let vehicle = null;
+  let female = false;
+  let open = new Set(['casa', 'piazzale']); // the title screen shows chapter one
   let paused = true;
   let mission = null;
   let patrol = null;
@@ -69,7 +80,7 @@ export function createWorld(canvas, { onArrive, onCaught, onMissionEnd }) {
   function movePlayer(dt) {
     const kx = keys.has('ArrowRight') - keys.has('ArrowLeft');
     const ky = keys.has('ArrowDown') - keys.has('ArrowUp');
-    const speed = mission?.bike ? SPEED * 1.35 : SPEED;
+    const speed = SPEED * boost;
     if (kx || ky) {
       player.path = [];
       pendingPlace = null;
@@ -130,7 +141,7 @@ export function createWorld(canvas, { onArrive, onCaught, onMissionEnd }) {
 
   function updatePatrol(dt) {
     patrolCooldown = Math.max(0, patrolCooldown - dt);
-    if (wanted < 2 || mission || patrolCooldown) {
+    if (wanted < 1 || mission || patrolCooldown) {
       patrol = null;
       return;
     }
@@ -143,7 +154,7 @@ export function createWorld(canvas, { onArrive, onCaught, onMissionEnd }) {
       patrol.path = findPath([patrol.x, patrol.y], [player.x, player.y]);
       patrol.think = 0.5;
     }
-    step(patrol, PATROL_SPEED, dt);
+    step(patrol, PURSUERS[wanted - 1].speed, dt);
     if (dist([patrol.x, patrol.y], [player.x, player.y]) < 30) {
       patrol = null;
       patrolCooldown = 25;
@@ -231,9 +242,9 @@ export function createWorld(canvas, { onArrive, onCaught, onMissionEnd }) {
     }
     for (const p of PLACES) {
       const [x, y, w, h] = p.rect;
-      text(p.icon, x + w / 2, p.id === 'bus' ? y - 8 : y + h / 2, 44);
+      text(open.has(p.id) ? p.icon : '🔒', x + w / 2, p.id === 'bus' ? y - 8 : y + h / 2, 44);
       text(p.name, x + w / 2, p.id === 'bus' ? y + 40 : y + h / 2 + 34, 24);
-      if (!mission) {
+      if (!mission && open.has(p.id)) {
         ctx.strokeStyle = '#c6ff3d';
         ctx.lineWidth = 4;
         ctx.beginPath();
@@ -254,6 +265,12 @@ export function createWorld(canvas, { onArrive, onCaught, onMissionEnd }) {
     const walking = player.path.length || keys.size;
     const swing = walking ? Math.sin(clock * 16) * 5 : 0;
     circle(x + 4, y + 10, 18, '#0006');
+    if (vehicle) {
+      box('#c6ff3d', [x - 18, y + 18, 36, 5]);
+      circle(x - 16, y + 24, 5, '#111');
+      circle(x + 16, y + 24, 5, '#111');
+    }
+    if (female) circle(x - 9, y - 6, 7, '#2b1d16');
     const shoe = outfit.has('scarpe') ? '#c6ff3d' : '#cfd2e6';
     circle(x - 7, y + 14 + swing, 6, shoe);
     circle(x + 7, y + 14 - swing, 6, shoe);
@@ -332,8 +349,9 @@ export function createWorld(canvas, { onArrive, onCaught, onMissionEnd }) {
       text(mission.icon, target[0], target[1] + 10, 30);
     }
     if (patrol) {
-      drawPerson(patrol.x, patrol.y, '#2f6fd0');
-      text('🚨', patrol.x, patrol.y - 24, 24);
+      const pursuer = PURSUERS[Math.max(0, wanted - 1)];
+      drawPerson(patrol.x, patrol.y, pursuer.color);
+      text(pursuer.label, patrol.x, patrol.y - 24, 18);
     }
     drawPlayer();
     if (mission) {
@@ -364,8 +382,12 @@ export function createWorld(canvas, { onArrive, onCaught, onMissionEnd }) {
       paused = value;
       if (value) keys.clear();
     },
-    setLook({ items, stars, movesLeft }) {
+    setLook({ items, stars, movesLeft, speed, girl, places }) {
       outfit = items;
+      boost = speed;
+      vehicle = items.has('mezzo');
+      female = girl;
+      open = new Set(places);
       wanted = stars;
       night = 3 - movesLeft;
     },
@@ -397,7 +419,7 @@ export function createWorld(canvas, { onArrive, onCaught, onMissionEnd }) {
       mission = {
         id, targets, guards, done: 0, alert: 0, peak: 0, flash: 0,
         time: config.time, left: config.time, icon: config.icon,
-        guardName: config.guard, bike: config.bike,
+        guardName: config.guard,
       };
     },
     abortMission() {

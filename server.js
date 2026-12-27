@@ -28,8 +28,7 @@ const HEADERS = {
 function loadGames(file) {
   try {
     const saved = Object.entries(JSON.parse(readFileSync(file, 'utf8')));
-    // Defaults cover games saved before these stats existed.
-    return new Map(saved.map(([id, state]) => [id, { fra: 30, guai: 0, ...state }]));
+    return new Map(saved.filter(([, state]) => state.v === 2));
   } catch (err) {
     if (err.code !== 'ENOENT') console.warn(`Salvataggi illeggibili, riparto da zero: ${err.message}`);
     return new Map();
@@ -60,7 +59,7 @@ async function readJson(req) {
   throw new GameError('JSON non valido.');
 }
 
-export function createApp({ saveFile = join(root, 'data', 'saves.json') } = {}) {
+export function createApp({ saveFile = join(root, 'data', 'saves-v2.json') } = {}) {
   const games = loadGames(saveFile);
 
   function persist() {
@@ -76,9 +75,9 @@ export function createApp({ saveFile = join(root, 'data', 'saves.json') } = {}) 
   }
 
   const routes = {
-    '/api/new': ({ nome }) => {
+    '/api/new': (body) => {
       const id = randomUUID();
-      games.set(id, newGame(nome));
+      games.set(id, newGame(body));
       while (games.size > MAX_GAMES) games.delete(games.keys().next().value);
       return { id, state: view(games.get(id)) };
     },

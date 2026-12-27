@@ -169,4 +169,37 @@ function mira(stage, { beep }) {
   });
 }
 
-export const MINIGAMES = { ritmo, memoria, mira };
+/** Crew against crew: keep tapping to push the dust cloud to the other side. */
+function zuffa(stage, { beep }) {
+  const info = el('p', 'score', 'Spingi! Non mollare.');
+  const bar = el('div', 'bar');
+  const cloud = el('div', 'cloud', '🧢💨');
+  bar.append(cloud);
+  const tap = el('button', 'big', 'SPINGI!');
+  tap.type = 'button';
+  stage.append(info, bar, tap);
+
+  return new Promise((resolve) => {
+    const SECONDS = 8;
+    let position = 0.5;
+    let last = performance.now();
+    let left = SECONDS;
+    tap.addEventListener('pointerdown', () => {
+      position = Math.min(1, position + 0.055);
+      beep(200 + position * 300, 0.04);
+    });
+    function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      left -= dt;
+      position = Math.max(0, position - dt * (0.16 + (SECONDS - left) * 0.025));
+      cloud.style.left = `${position * 100}%`;
+      info.textContent = `Spingi! ${Math.max(0, Math.ceil(left))}s`;
+      if (left > 0 && position > 0 && position < 1) requestAnimationFrame(frame);
+      else setTimeout(() => resolve(position), 500);
+    }
+    requestAnimationFrame(frame);
+  });
+}
+
+export const MINIGAMES = { ritmo, memoria, mira, zuffa };

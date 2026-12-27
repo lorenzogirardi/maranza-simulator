@@ -11,12 +11,12 @@ export const PLACES = [
   { id: 'bus', name: 'Fermata 91', icon: '🚌', rect: [930, 540, 150, 60], door: [1010, 650], color: '#c9a227' },
   { id: 'lido', name: 'Lido', icon: '🏊', rect: [840, 900, 300, 200], door: [990, 1150], color: '#2b8fb3' },
   { id: 'lago', name: 'Lago', icon: '🌊', rect: [650, 1290, 490, 250], door: [590, 1410], color: '#1f5f8f' },
+  { id: 'rivale', name: 'Quartiere Sette', icon: '🧢', rect: [100, 1310, 300, 180], door: [250, 1270], color: '#2f6b4f' },
+  { id: 'tv', name: 'TeleAllarme', icon: '📺', rect: [430, 900, 200, 210], door: [530, 1150], color: '#8f2f3f' },
 ];
 
 const DECOR = [
   { rect: [80, 930, 260, 170], color: '#4d6b4a', label: 'Supermercato' },
-  { rect: [430, 900, 200, 210], color: '#454a70' },
-  { rect: [100, 1310, 300, 180], color: '#454a70' },
 ];
 
 export const BUILDINGS = [...PLACES.filter((p) => !p.open), ...DECOR];
