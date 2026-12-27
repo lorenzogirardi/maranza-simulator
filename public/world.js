@@ -23,9 +23,9 @@ export function createWorld(canvas, { onArrive, onCaught, onEscaped, onMissionEn
   const ctx = canvas.getContext('2d');
   const player = { x: 210, y: 340, path: [], facing: 0 };
   const cars = [
-    { x: 0, y: 385, v: 130, color: '#ff5a5a', sprite: 'carRed2_000' },
-    { x: 700, y: 830, v: 110, color: '#5ad1ff', sprite: 'carBlue2_000' },
-    { x: 873, y: 300, v: 90, color: '#c6ff3d', sprite: 'carGreen1_004', down: true },
+    { x: 0, y: 385, v: 130, color: '#ff5a5a', sprite: 'carRed2_008' },
+    { x: 700, y: 830, v: 110, color: '#5ad1ff', sprite: 'carBlue2_010' },
+    { x: 873, y: 300, v: 90, color: '#c6ff3d', sprite: 'carGreen1_007', down: true },
   ];
   const walkers = [[420, 420], [880, 700], [300, 860], [740, 450], [520, 1180]].map(([x, y], i) => (
     { x, y, homeX: x, phase: i * 1.7, say: BUBBLES[i] }
@@ -34,6 +34,7 @@ export function createWorld(canvas, { onArrive, onCaught, onEscaped, onMissionEn
   let outfit = new Set();
   let wanted = 0;
   let night = 0;
+  let look = 0; // aura: decides what people say when you pass
   let chase = 1; // pursuer speed: neighbours who like you slow them down
   let alert = 0; // seconds between two patrols after one gives up or catches you
   let boost = 1;
@@ -333,12 +334,19 @@ export function createWorld(canvas, { onArrive, onCaught, onEscaped, onMissionEn
     ctx.restore();
   }
 
+  // The street reacts to how you carry yourself.
+  function greet(i) {
+    if (look >= 50) return ['Che drip', 'Bella fra!', 'Wallah, lui/lei', 'Raga, guarda', 'Rispetto'][i % 5];
+    if (look < 25) return ['Chi è?', 'Boh', 'Cringe', 'Scusa, permesso', 'Mai visto'][i % 5];
+    return BUBBLES[i];
+  }
+
   function drawSlanted(ratio, view) {
     ctx.setTransform(ratio * scale, 0, 0, ratio * scale, 0, 0);
     const [x, y] = iso.draw({
       clock, player, female, outfit, vehicle, cars, mission, patrol, open,
       walking: Boolean(player.path.length || keys.size),
-      walkers: walkers.map((w) => ({ x: w.x, y: w.y, line: Math.sin(clock * 0.7 + w.phase * 3) > 0.8 ? w.say : null })),
+      walkers: walkers.map((w, i) => ({ x: w.x, y: w.y, line: Math.sin(clock * 0.7 + w.phase * 3) > 0.8 ? greet(i) : null })),
       target: mission ? mission.targets[mission.done] : null,
       pursuer: PURSUERS[Math.max(0, wanted - 1)],
     }, view);
@@ -374,7 +382,7 @@ export function createWorld(canvas, { onArrive, onCaught, onEscaped, onMissionEn
     }
     for (const walker of walkers) {
       drawPerson(walker.x, walker.y, '#8b6fb0');
-      if (Math.sin(clock * 0.7 + walker.phase * 3) > 0.8) text(walker.say, walker.x, walker.y - 26, 16);
+      if (Math.sin(clock * 0.7 + walker.phase * 3) > 0.8) text(greet(walkers.indexOf(walker)), walker.x, walker.y - 26, 16);
     }
     if (player.path.length) circle(...player.path.at(-1), 6, '#ffffff99');
     if (mission) {
@@ -426,7 +434,8 @@ export function createWorld(canvas, { onArrive, onCaught, onEscaped, onMissionEn
       paused = value;
       if (value) keys.clear();
     },
-    setLook({ items, stars, band, speed, girl, places, friendly, noisy }) {
+    setLook({ items, stars, band, speed, girl, places, friendly, noisy, aura }) {
+      look = aura;
       outfit = items;
       boost = speed;
       vehicle = items.has('mezzo');

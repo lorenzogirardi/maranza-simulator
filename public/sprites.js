@@ -20,10 +20,10 @@ export const BUILDING = {
   '128': [595, 1587, 99, 54],
 };
 export const CAR = {
-  carRed2_000: [463, 422, 32, 29],
-  carBlue2_000: [719, 449, 31, 30],
-  carGreen1_004: [302, 420, 33, 30],
-  carBlue6_000: [0, 431, 35, 25],
+  carRed2_008: [335, 210, 32, 25],
+  carBlue2_010: [623, 449, 32, 25],
+  carGreen1_007: [495, 400, 32, 25],
+  carBlue6_011: [271, 63, 33, 32],
 };
 export const DETAIL = {
   tree: [71, 0, 32, 45],

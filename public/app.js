@@ -148,6 +148,9 @@ function render() {
   };
   const lessons = catalog.subjects.map((s) => `${s.name} ${'★'.repeat(state.materie[s.id])}${'☆'.repeat(s.max - state.materie[s.id])}`);
   $('#stats').replaceChildren(
+    el('p', `Obiettivi: ${state.chapterTitle}`, { className: 'dim' }),
+    ...goalRows(),
+    el('p', 'Tu', { className: 'dim' }),
     ...BARS.map(bar),
     el('p', 'Gruppi', { className: 'dim' }),
     ...GROUPS.map(bar),
@@ -160,13 +163,15 @@ function render() {
   world.setLook({
     items, stars, band: state.band, girl: state.genere === 'f', places: state.places,
     speed: ride * (1 + state.materie.fisica * 0.04),
-    friendly: state.quartiere >= 60, noisy: state.allarme >= 50,
+    friendly: state.quartiere >= 60, noisy: state.allarme >= 50, aura: state.aura,
   });
   $('#places').replaceChildren(...PLACES.filter((p) => state.places.includes(p.id)).map((p) => button(p.icon, () => {
     if (!world.status) world.walkToPlace(p.id);
   }, { title: p.name, ariaLabel: p.name })));
   showScreen();
 }
+
+const goalRows = () => state.goals.map((g) => el('p', `${g.done ? '✅' : '⬜'} ${g.label}: ${g.now}/${g.need}`));
 
 function showScreen() {
   if (state.tg && state.tg.n > seenTg) {
@@ -248,7 +253,8 @@ function openPlace(placeId) {
     node.append(el('small', action.missing ? `${action.main ? 'Missione del capitolo · ' : ''}${action.missing}` : summary(action)));
     return node;
   });
-  if (placeId === 'ciambella' && !state.night) choices.push(button('🛒 Negozio', openShop, { className: 'primary' }));
+  if (placeId === 'ciambella' && !state.night) choices.push(button('🛒 Negozio', () => openShop(), { className: 'primary' }));
+  if (placeId === 'piazzale' && !state.night) choices.push(button('🧺 Bancarella del tarocco', () => openShop(true), { className: 'primary' }));
   if (placeId === 'bus') {
     choices.push(el('p', 'Sali sul 91 (2 €, non consuma tempo)', { className: 'dim' }));
     for (const to of PLACES.filter((p) => p.id !== 'bus' && state.places.includes(p.id))) {
@@ -271,6 +277,8 @@ function openClock() {
   openSheet(
     `${BAND_ICONS[state.band]} ${now}, giorno ${state.day} di ${state.days}`,
     el('p', state.age, { className: 'box' }),
+    el('p', `Obiettivi: ${state.chapterTitle}`, { className: 'dim' }),
+    ...goalRows(),
     ...(state.school ? [el('p', 'Adesso c’è lezione: se fai altro risulti assente.')] : []),
     ...(state.night ? [el('p', 'Coprifuoco: uscire costa Famiglia, Guai e batteria.')] : []),
     button(state.night ? '🛏️ Vai a dormire' : '⏭️ Lascia passare', () => send('/api/action', { action: 'aspetta' }), { className: 'primary' }),
@@ -278,12 +286,12 @@ function openClock() {
   $('#close').hidden = false;
 }
 
-function openShop() {
-  openSheet(`🛒 Hai ${state.euro} €`, ...catalog.items.map((item) => {
+function openShop(stall = false) {
+  openSheet(`${stall ? '🧺' : '🛒'} Hai ${state.euro} €`, ...catalog.items.filter((item) => !stall || item.stall).map((item) => {
     const owned = state.items.includes(item.id);
     const node = button(item.name, async () => {
       await send('/api/buy', { item: item.id });
-      if (!state.event && !state.ending) openShop();
+      if (!state.event && !state.ending) openShop(stall);
     }, { disabled: owned || state.euro < item.price });
     node.append(el('small', owned ? 'Tuo' : `${item.price} € · +${item.aura} aura${item.speed ? ' · più veloce' : ''}`));
     return node;
@@ -309,7 +317,7 @@ function briefing() {
     el('p', stage.hint),
     el('p', HOW_TO[stage.type], { className: 'dim' }),
     button('VIA!', () => play(stage), { className: 'primary' }),
-    button('Salta (risultato normale)', () => stageDone(0.5)),
+    button('Salta (risultato scarso)', () => stageDone(0.4)),
   );
   $('#close').hidden = scores.length > 0;
 }

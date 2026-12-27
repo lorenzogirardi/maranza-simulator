@@ -7,6 +7,9 @@ import { FRASI } from './lessons.js';
 export const VERSION = 3;
 const EVENT_CHANCE = 0.3;
 const PASS = 0.35; // main missions fail below this score
+export const SKIP = 0.4; // a skipped mission: enough to pass, and poorly paid
+const GOOD_ENDING = 70;
+const NAMES = { fra: 'I fra', aura: 'Aura', rispetto: 'Rispetto', famiglia: 'Famiglia', compagni: 'Compagni', quartiere: 'Adulti del quartiere', sette: 'Quartiere 7', hype: 'Hype', euro: 'Soldi', materie: 'Livelli di materia' };
 const LESSON_PASS = 0.4;
 const HIGH = 60; // a group this friendly helps
 const LOW = 20; // and this hostile hurts
@@ -61,6 +64,7 @@ export function newGame({ nome, genere = 'm', partner = 'tipa', eta = 18 } = {},
     eta,
     seed,
     chapter: 1,
+    since: 1, // day the current chapter started
     day: 1,
     band: 0,
     euro: 60,
@@ -135,13 +139,13 @@ const ENDINGS = {
   comparsa: { title: 'Uno della compagnia', text: 'Passa un anno. Nessuno scrive un articolo su di te. Forse è una vittoria.' },
 };
 
-// The strongest path at 80 or more decides; "lavoro" counts 300 € as 80.
+// The strongest path at 70 or more decides; "lavoro" counts 300 € as 80.
 function finalEnding(state) {
   const scores = [
     ['musica', state.hype], [ageGroup(state.eta) === 'serale' ? 'serale' : 'diploma', state.voti],
     ['lavoro', (state.euro * 80) / 300], ['crew', state.fra], ['amore', state.single ? 0 : state.partner],
   ];
-  const best = scores.filter(([, value]) => value >= 80).sort((a, b) => b[1] - a[1])[0];
+  const best = scores.filter(([, value]) => value >= GOOD_ENDING).sort((a, b) => b[1] - a[1])[0];
   return ENDINGS[best ? best[0] : 'comparsa'];
 }
 
@@ -166,7 +170,10 @@ function nextDay(state) {
   const age = rules(state);
   state.day += 1;
   state.band = 0;
-  apply(state, { allarme: -8, aura: -4, fra: -2, partner: -4, voti: -1 });
+  // What you wear stays on you: aura never drops below your outfit.
+  const outfit = state.items.reduce((sum, id) => sum + ITEMS[id].aura, 0);
+  state.aura = Math.max(Math.min(state.aura, outfit), state.aura - 3);
+  apply(state, { allarme: -8, fra: -2, partner: -4, voti: -1 });
   // A night out is paid with half a battery the next day.
   state.batteria = state.nightOut ? Math.min(50, state.batteria + 10) : clamp(state.batteria + 30);
   state.nightOut = false;
@@ -220,12 +227,13 @@ function maybeEvent(state) {
   state.lastEvent = state.event;
 }
 
-// A missing score (mission skipped) means the plain outcome; 0.5 is the same.
+// 0.5 is the plain outcome (also for actions with no mission); below it, rewards fall fast.
 const scaled = (effects, score) => Object.fromEntries(Object.entries(effects).map(([key, n]) =>
-  [key, n > 0 && REWARDS.has(key) ? Math.round(n * (0.5 + score)) : n]));
+  [key, n > 0 && REWARDS.has(key) ? Math.round(n * (score < 0.5 ? 2 * score : 0.5 + score)) : n]));
 
 const amount = (state, key) => {
   if (key in ITEMS) return state.items.includes(key) ? 1 : 0;
+  if (key === 'materie') return Object.values(state.materie).reduce((a, b) => a + b, 0);
   return key in SUBJECTS ? state.materie[key] : state[key];
 };
 
@@ -238,7 +246,7 @@ function missingText(state, needs = {}) {
   if (key === 'merce') return 'Prima compra la merce';
   if (key in ITEMS) return `Serve: ${ITEMS[key].name}`;
   if (key in SUBJECTS) return `Serve ${SUBJECTS[key].name} livello ${min}`;
-  return `Serve ${key} ${min} (hai ${state[key]})`;
+  return `Serve ${NAMES[key] ?? key} ${min} (hai ${amount(state, key)})`;
 }
 
 const bandsOf = (state, action) => (action.when === 'scuola' ? [rules(state).school] : action.when);
@@ -257,11 +265,29 @@ function checkScore(score) {
   }
 }
 
+/** What the chapter asks, each with how far you are. */
+function goals(state) {
+  const chapter = CHAPTERS[state.chapter - 1];
+  // A single player has no anniversary to prepare, only the days to live.
+  const needs = chapter.partner && state.single ? {} : chapter.needs;
+  const list = Object.entries(needs).map(([key, need]) => {
+    const now = amount(state, key);
+    const label = key in ITEMS ? ITEMS[key].name : NAMES[key] ?? key;
+    return { label, now, need: key in ITEMS ? 1 : need, done: now >= need };
+  });
+  const passed = state.day - (state.since ?? 1) + 1;
+  list.push({ label: 'Giorni nel capitolo', now: Math.min(passed, chapter.days), need: chapter.days, done: passed >= chapter.days });
+  return list;
+}
+
+function goalText(state) {
+  const goal = goals(state).find((g) => !g.done);
+  return goal ? `Serve ${goal.label} ${goal.need} (hai ${goal.now})` : null;
+}
+
 function mainMission(state, score = 0.5) {
   const chapter = CHAPTERS[state.chapter - 1];
-  // A single player skips the romantic setup but still plays the chapter.
-  const needs = chapter.partner && state.single ? {} : chapter.needs;
-  const lack = missingText(state, needs);
+  const lack = goalText(state);
   if (lack) throw new GameError(lack);
   if (score < PASS) {
     say(state, `"${chapter.name}": andata male. Si può riprovare.`);
@@ -281,6 +307,7 @@ function advance(state) {
     return;
   }
   state.chapter += 1;
+  state.since = state.day;
   say(state, `Capitolo ${state.chapter}: ${CHAPTERS[state.chapter - 1].title}. Nuova zona aperta.`);
 }
 
@@ -310,7 +337,8 @@ function perform(state, id, action, score) {
   } else {
     say(state, pick(state, action.lines));
   }
-  if (action.subject && played >= LESSON_PASS) {
+  // Being there is enough to pass: skipping only pays less.
+  if (action.subject && played >= SKIP) {
     const subject = SUBJECTS[action.subject];
     state.materie[action.subject] += 1;
     extend(state, `${subject.name} livello ${state.materie[action.subject]}: ${subject.reward}.`);
@@ -403,10 +431,11 @@ export function ride(state, to) {
 
 export function buy(state, id) {
   assertFree(state);
-  if (!openPlaces(state).includes('ciambella')) throw new GameError('Il negozio non è ancora aperto.');
-  if (state.band === NIGHT) throw new GameError('Di notte il negozio è chiuso.');
+  if (state.band === NIGHT) throw new GameError('Di notte è tutto chiuso.');
   if (!Object.hasOwn(ITEMS, id)) throw new GameError('Articolo sconosciuto.');
   const item = ITEMS[id];
+  // The stall on the piazzale is there from the start; the rest needs the shopping centre.
+  if (!item.stall && !openPlaces(state).includes('ciambella')) throw new GameError('Il negozio non è ancora aperto.');
   if (state.items.includes(id)) throw new GameError('Ce l’hai già.');
   const worn = state.items.find((owned) => ITEMS[owned].slot === item.slot);
   if (worn && ITEMS[worn].aura >= item.aura) throw new GameError('Hai già di meglio.');
@@ -458,7 +487,7 @@ export function view(state) {
     }));
   actions.unshift({
     id: 'storia', at: chapter.at, main: true, name: chapter.name, effects: {},
-    missing: missingText(state, chapter.partner && state.single ? {} : chapter.needs),
+    missing: goalText(state),
     stages: chapter.stages,
   });
   return {
@@ -472,6 +501,7 @@ export function view(state) {
     age: rules(state).intro,
     places,
     chapterTitle: chapter.title,
+    goals: goals(state),
     actions,
     event: scene
       ? { title: fill(state, scene.title), text: fill(state, scene.text), options: scene.options.map((o) => fill(state, o.label)) }

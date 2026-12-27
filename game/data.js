@@ -40,15 +40,15 @@ export const SUBJECTS = {
 
 export const ITEMS = {
   piranha: { slot: 'scarpe', name: 'Piranha Air', price: 160, aura: 18 },
-  piranhaFake: { slot: 'scarpe', name: 'Piranha Air (tarocche)', price: 40, aura: 12, fake: true },
+  piranhaFake: { stall: true, slot: 'scarpe', name: 'Piranha Air (tarocche)', price: 40, aura: 12, fake: true },
   kaimano: { slot: 'tuta', name: 'Tuta Kaimano', price: 120, aura: 14 },
   borsello: { slot: 'borsello', name: 'Borsello Louis Vittorio', price: 220, aura: 20 },
-  borselloFake: { slot: 'borsello', name: 'Borsello Luigi Vittorio', price: 25, aura: 14, fake: true },
+  borselloFake: { stall: true, slot: 'borsello', name: 'Borsello Luigi Vittorio', price: 25, aura: 14, fake: true },
   smanicato: { slot: 'smanicato', name: 'Smanicato Monte Gelato', price: 90, aura: 10 },
-  cappello: { slot: 'cappello', name: 'Cappellino con la scritta grossa', price: 35, aura: 5 },
-  catenina: { slot: 'catenina', name: 'Catenina oro quasi', price: 50, aura: 6 },
+  cappello: { stall: true, slot: 'cappello', name: 'Cappellino con la scritta grossa', price: 35, aura: 5 },
+  catenina: { stall: true, slot: 'catenina', name: 'Catenina oro quasi', price: 50, aura: 6 },
   cassa: { slot: 'cassa', name: 'Cassa bluetooth (volume unico)', price: 70, aura: 8 },
-  bici: { slot: 'mezzo', name: 'Bici', price: 45, aura: 2, speed: 1.25 },
+  bici: { stall: true, slot: 'mezzo', name: 'Bici', price: 45, aura: 2, speed: 1.25 },
   monopattino: { slot: 'mezzo', name: 'Monopattino', price: 90, aura: 9, speed: 1.45 },
 };
 
@@ -191,7 +191,7 @@ export const ACTIONS = {
   sfida: {
     at: 'rivale', name: 'Sfida a ballare il Quartiere Sette',
     mission: { type: 'ritmo', hint: 'Sturdy faccia a faccia. Nessuno si tocca.' },
-    effects: { aura: 10, rispetto: 5, fra: 4, sette: 12, batteria: -15 },
+    effects: { aura: 10, rispetto: 5, fra: 4, sette: 12, batteria: -15 }, needs: { aura: 35 },
     lines: ['Finisce con un applauso. Loro hanno il cappuccio verde, voi nero: unica differenza rilevata.'],
     lose: { effects: { aura: -12 }, line: 'Scivoli sul finale. Il video ha già tre remix.' },
   },
@@ -233,13 +233,13 @@ export const ACTIONS = {
     lines: ['Schiena a pezzi, busta paga vera. La fotografi.'],
   },
   scenaRapper: {
-    at: 'saletta', when: [1, 2], name: 'Fare brutto a pagamento: il video del rapper',
+    at: 'saletta', when: [1, 2], name: 'Fare brutto a pagamento: il video del rapper', needs: { aura: 30 },
     mission: { type: 'mira', hint: 'Sguardo, posa, coro. È una scena.' },
     effects: { euro: 30, hype: 6, rispetto: -4, guai: 6, allarme: 10, batteria: -10 },
     lines: ['Lil Tangenziale vuole facce cattive. La tua dura quattordici secondi.'],
   },
   scenaAgenzia: {
-    at: 'ciambella', when: [1, 2], name: 'Fare brutto a pagamento: casting dell’agenzia',
+    at: 'ciambella', when: [1, 2], name: 'Fare brutto a pagamento: casting dell’agenzia', needs: { aura: 45 },
     mission: { type: 'ritmo', hint: 'Posa, sguardo, posa. A tempo.' },
     effects: { euro: 45, hype: 8, rispetto: -6, fra: -3, quartiere: -4, guai: 8, allarme: 16, batteria: -15 },
     lines: ['"Più periferia." Sei nato lì: quella che vogliono non l’hai mai vista.'],
@@ -263,7 +263,7 @@ const stage = (type, hint, extra = {}) => ({ type, hint, ...extra });
 // One entry per chapter: the places it opens and the main mission that closes it.
 export const CHAPTERS = [
   {
-    title: 'Il Piazzale', opens: ['casa', 'piazzale'], at: 'piazzale', name: 'Il saluto', needs: { fra: 40 },
+    title: 'Il Piazzale', opens: ['casa', 'piazzale'], at: 'piazzale', name: 'Il saluto', days: 2, needs: { fra: 45, aura: 25 },
     stages: [
       stage('memoria', 'Preparazione: il saluto in undici passaggi.'),
       stage('giro', 'Azione: raccogli Miri, Dema e Tito.', { count: 3, time: 30, icon: '🧢' }),
@@ -271,7 +271,7 @@ export const CHAPTERS = [
     finale: 'fin1',
   },
   {
-    title: 'ITIS e saletta', opens: ['scuola', 'saletta'], at: 'saletta', name: 'La rap battle', needs: { rispetto: 25 },
+    title: 'ITIS e saletta', opens: ['scuola', 'saletta'], at: 'saletta', name: 'La rap battle', days: 3, needs: { rispetto: 25, materie: 2, compagni: 45 },
     stages: [
       stage('ritmo', 'Azione: la tua strofa.'),
       stage('furtivo', 'Fuga: la saletta chiude, torna al piazzale senza farti vedere dal vigile.', { stops: ['piazzale'], guard: 'vigile', time: 30, icon: '🎤' }),
@@ -279,7 +279,7 @@ export const CHAPTERS = [
     finale: 'fin2',
   },
   {
-    title: 'Gran Ciambella', opens: ['ciambella'], at: 'ciambella', name: 'L’anniversario', needs: { euro: 60 }, cost: 40, partner: true,
+    title: 'Gran Ciambella', opens: ['ciambella'], at: 'ciambella', name: 'L’anniversario', days: 3, needs: { euro: 100, aura: 40, quartiere: 50 }, cost: 40, partner: true,
     stages: [
       stage('giro', 'Preparazione: fiori, biglietti, pizza, cover.', { count: 4, time: 35, icon: '🎁' }),
       stage('mira', 'Azione: dì la cosa giusta al momento giusto.'),
@@ -287,7 +287,7 @@ export const CHAPTERS = [
     finale: 'fin3',
   },
   {
-    title: 'Linea 91 e Quartiere Sette', opens: ['bus', 'rivale'], at: 'rivale', name: 'La gara', needs: { monopattino: 1 },
+    title: 'Linea 91 e Quartiere Sette', opens: ['bus', 'rivale'], at: 'rivale', name: 'La gara', days: 3, needs: { monopattino: 1, sette: 40, aura: 45 },
     stages: [
       stage('giro', 'Azione: il percorso del Sette.', { count: 5, time: 26, icon: '🏁' }),
       stage('furtivo', 'Fuga: arrivano i controllori. Torna a casa.', { stops: ['casa'], guard: 'controllore', time: 45, icon: '🏠' }),
@@ -295,7 +295,7 @@ export const CHAPTERS = [
     finale: 'fin4',
   },
   {
-    title: 'Lago e Lido', opens: ['lago', 'lido'], at: 'lago', name: 'Il raduno', needs: { fra: 55 },
+    title: 'Lago e Lido', opens: ['lago', 'lido'], at: 'lago', name: 'Il raduno', days: 3, needs: { fra: 60, hype: 30, aura: 50 },
     stages: [
       stage('giro', 'Preparazione: porta quattro fra al lago.', { count: 4, then: 'lago', time: 45, icon: '🧢' }),
       stage('furtivo', 'Fuga: troppa gente. Passa dal Lido senza farti vedere.', { stops: ['lido'], guard: 'bagnino', time: 30, icon: '🏊' }),
@@ -303,7 +303,7 @@ export const CHAPTERS = [
     finale: 'fin5',
   },
   {
-    title: 'TeleAllarme', opens: ['tv'], at: 'tv', name: 'La resa dei conti', needs: { rispetto: 50 },
+    title: 'TeleAllarme', opens: ['tv'], at: 'tv', name: 'La resa dei conti', days: 2, needs: { rispetto: 55, quartiere: 55, aura: 50 },
     stages: [
       stage('furtivo', 'Entra negli studi senza farti fermare.', { stops: ['tv'], guard: 'vigile', time: 45, icon: '📺' }),
       stage('memoria', 'In diretta: rimetti in fila i fatti.', { icons: ['🎙️', '🗣️', '📺', '🤫'] }),

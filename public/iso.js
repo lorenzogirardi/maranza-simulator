@@ -229,8 +229,8 @@ export function createIso(ctx) {
     const bus = PLACES.find((p) => p.id === 'bus').rect;
     add(bus[0] + 60, bus[1] + 40, () => {
       const [px, py] = project(bus[0] + 70, bus[1] + 30);
-      const [, , w, h] = CAR.carBlue6_000;
-      sprite('cars', CAR.carBlue6_000, px - w, py - h * 2, w * 2.4, h * 2.4);
+      const [, , w, h] = CAR.carBlue6_011;
+      sprite('cars', CAR.carBlue6_011, px - w, py - h * 2, w * 2.4, h * 2.4);
       rect('#c9a227', [px + 34, py - 40, 4, 44]);
       text('91', px + 36, py - 42, 18, '#ffd447');
     });

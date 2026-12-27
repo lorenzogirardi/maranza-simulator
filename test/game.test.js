@@ -41,36 +41,37 @@ test('random games always end with stats in range and no unfilled text', () => {
   }
 });
 
-// A sensible player: does the chapter mission when ready, otherwise works towards it.
-function campaign(genere, partner, seed, eta = 18) {
+// A sensible player: does the chapter mission when ready, otherwise works on the first open goal.
+const RAISES = {
+  fra: ['piazzale', 'bigia'], aura: ['zuffa', 'brutto', 'sfida', 'tiktok', 'piazzale'], rispetto: ['ripetizioni', 'replica', 'famiglia'],
+  compagni: ['lez_italiano', 'lez_informatica', 'lez_fisica', 'lez_musica'], materie: ['lez_italiano', 'lez_informatica', 'lez_fisica', 'lez_musica'],
+  quartiere: ['scarico', 'scusa', 'consegne'], sette: ['sfida', 'gara'], hype: ['traccia', 'tiktok', 'recita'], euro: ['consegne', 'scarico'],
+};
+const SHOPPING = ['borselloFake', 'piranhaFake', 'cappello', 'catenina', 'kaimano', 'smanicato', 'cassa', 'borsello', 'piranha'];
+
+function campaign(genere, partner, seed, eta = 18, score = 0.8) {
   const state = game({ genere, partner, eta }, seed);
-  const plan = [
-    ['piazzale', 'famiglia'],
-    ['famiglia', 'ripetizioni', 'consegne', 'carica'],
-    ['consegne', 'consegne', 'carica', 'uscita'],
-    ['consegne', 'carica'],
-    ['piazzale', 'carica'],
-    ['ripetizioni', 'famiglia', 'replica'],
-  ];
-  for (let step = 0; step < 400 && !state.ending; step += 1) {
+  for (let step = 0; step < 900 && !state.ending; step += 1) {
     if (state.event) {
       choose(state, 0);
       continue;
     }
-    if (state.chapter >= 3 && !state.items.includes('monopattino')) attempt(() => buy(state, 'monopattino'));
+    const goal = view(state).goals.find((g) => !g.done);
+    const key = goal && Object.keys(RAISES).find((k) => goal.label === ({ fra: 'I fra', aura: 'Aura', rispetto: 'Rispetto', compagni: 'Compagni', materie: 'Livelli di materia', quartiere: 'Adulti del quartiere', sette: 'Quartiere 7', hype: 'Hype', euro: 'Soldi' })[k]);
+    if (goal?.label === 'Monopattino' && !attempt(() => buy(state, 'monopattino'))) attempt(() => doAction(state, 'consegne', score));
+    if (state.event) continue;
+    if (key === 'aura') for (const id of SHOPPING) attempt(() => buy(state, id));
     if (state.band === 3) {
       doAction(state, 'aspetta');
       continue;
     }
-    if (view(state).school && attempt(() => doAction(state, `lez_${['italiano', 'informatica', 'fisica', 'musica'][step % 4]}`, 0.8))) continue;
+    if (view(state).school && attempt(() => doAction(state, RAISES.materie[step % 4], score))) continue;
     if (state.guai > 40 && attempt(() => doAction(state, 'felpa'))) continue;
     if (state.batteria < 30 && attempt(() => doAction(state, 'carica'))) continue;
     if (!state.single && state.partner < 30 && attempt(() => doAction(state, 'ora'))) continue;
-    if (attempt(() => doAction(state, 'storia', 0.8))) continue;
-    const options = plan[state.chapter - 1];
-    if (!attempt(() => doAction(state, options[step % options.length], 0.8)) && !attempt(() => doAction(state, 'consegne', 0.8))) {
-      doAction(state, 'aspetta');
-    }
+    if (attempt(() => doAction(state, 'storia', score))) continue;
+    if ((RAISES[key] ?? []).some((id) => attempt(() => doAction(state, id, score)))) continue;
+    doAction(state, 'aspetta');
   }
   return state;
 }
@@ -86,6 +87,8 @@ test('the whole campaign can be finished, whoever you play', () => {
       assert.ok(finished >= 36, `${genere}/${partner}/${eta}: only ${finished}/40 campaigns finished`);
     }
   }
+  // Skipping every minigame is poor, never a dead end.
+  assert.ok([1, 2, 3, 4, 5].every((seed) => campaign('f', 'tipo', seed, 18, 0.4).chapter === CHAPTERS.length));
 });
 
 test('character choices are validated and shape the text', () => {
@@ -102,7 +105,7 @@ test('closed zones, the shop and invalid moves change nothing', () => {
   const before = structuredClone(state);
   for (const fn of [
     () => doAction(state, 'toString'), () => doAction(state, 'raduno'), () => doAction(state, 'storia'),
-    () => buy(state, 'cappello'), () => choose(state, 0), () => doAction(state, 'piazzale', 2),
+    () => buy(state, 'piranha'), () => choose(state, 0), () => doAction(state, 'piazzale', 2),
     () => doAction(state, 'piazzale', NaN),
   ]) assert.throws(fn, GameError);
   assert.deepEqual(state, before);
@@ -128,6 +131,28 @@ test('losing the partner is not game over', () => {
   assert.equal(state.ending, null);
   state.event = null;
   assert.throws(() => doAction(state, 'chiama'), GameError);
+});
+
+test('a chapter cannot be rushed, and skipping pays little', () => {
+  const state = Object.assign(game(), { fra: 90, aura: 90 });
+  assert.throws(() => doAction(state, 'storia', 1), /Giorni nel capitolo/);
+  state.day = 2;
+  doAction(state, 'storia', 1);
+  const fra = (score) => {
+    const fresh = game({}, 3);
+    doAction(fresh, 'piazzale', score);
+    return fresh.fra;
+  };
+  assert.ok(fra(0.35) < fra(0.5) && fra(0.5) < fra(1));
+});
+
+test('the stall sells from chapter one, and the outfit is a floor for aura', () => {
+  const state = game({}, 5);
+  assert.throws(() => buy(state, 'piranha'), GameError);
+  buy(state, 'borselloFake');
+  Object.assign(state, { aura: 15, band: 3 });
+  doAction(state, 'aspetta');
+  assert.equal(state.aura, 14);
 });
 
 test('clothes raise aura, never respect', () => {
