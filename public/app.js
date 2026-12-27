@@ -79,7 +79,7 @@ function openSheet(title, ...content) {
 }
 
 async function api(path, body) {
-  const res = await fetch(path, body && {
+  const res = await fetch(`.${path}`, body && {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),

@@ -5,7 +5,7 @@ import { BUILDING, CAR, DETAIL } from './sprites.js';
 
 const K = 0.66; // 100 world units are one 132 px Kenney tile
 const FLOOR = 31;
-const load = (name) => Object.assign(new Image(), { src: `/assets/${name}.png` });
+const load = (name) => Object.assign(new Image(), { src: `assets/${name}.png` });
 const sheets = { buildings: load('buildings'), cars: load('cars'), details: load('details') };
 
 export const project = (x, y) => [(x - y) * K, ((x + y) * K) / 2];
