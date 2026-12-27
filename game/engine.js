@@ -1,11 +1,13 @@
 // Pure game rules: no I/O. State is plain JSON so it can be saved as is.
 import {
-  ACTIONS, AGES, ageGroup, BANDS, CHAPTERS, EVENTS, FINALES, ITEMS, MAX_DAYS, NIGHT, SUBJECT_LEVELS, SUBJECTS,
+  ACTIONS, AGES, ageGroup, BANDS, CHAPTERS, EVENTS, FINALES, ITEMS, MAX_DAYS, NIGHT, PEOPLE, REQUESTS, SUBJECT_LEVELS, SUBJECTS,
 } from './data.js';
 import { FRASI } from './lessons.js';
 
 export const VERSION = 3;
 const EVENT_CHANCE = 0.3;
+const REQUEST_CHANCE = 0.3;
+const REQUEST_BANDS = 3; // how long a friend waits
 const PASS = 0.35; // main missions fail below this score
 export const SKIP = 0.4; // a skipped mission: enough to pass, and poorly paid
 const GOOD_ENDING = 70;
@@ -41,10 +43,10 @@ const schoolTime = (state) => state.band === rules(state).school
 function fill(state, text) {
   const tipa = state.partnerKind === 'tipa';
   const words = {
-    partner: tipa ? 'la tipa' : 'il tipo',
-    Partner: tipa ? 'La tipa' : 'Il tipo',
-    delpartner: tipa ? 'della tipa' : 'del tipo',
-    alpartner: tipa ? 'alla tipa' : 'al tipo',
+    partner: tipa ? 'Fede' : 'il tipo',
+    Partner: tipa ? 'Fede' : 'Il tipo',
+    delpartner: tipa ? 'di Fede' : 'del tipo',
+    alpartner: tipa ? 'a Fede' : 'al tipo',
     a: state.genere === 'f' ? 'a' : 'o',
     x: tipa ? 'a' : 'o',
     rivali: state.genere === 'f' ? 'le ragazze' : 'i ragazzi',
@@ -88,6 +90,8 @@ export function newGame({ nome, genere = 'm', partner = 'tipa', eta = 18 } = {},
     items: [],
     event: null,
     lastEvent: null,
+    request: null,
+    pending: [], // follow-ups of past choices
     ending: null,
     tg: null,
     log: [],
@@ -139,13 +143,15 @@ const ENDINGS = {
   comparsa: { title: 'Uno della compagnia', text: 'Passa un anno. Nessuno scrive un articolo su di te. Forse è una vittoria.' },
 };
 
-// The strongest path at 70 or more decides; "lavoro" counts 300 € as 80.
+// The strongest personal path at 70 or more decides; "lavoro" counts 300 € as 80.
 function finalEnding(state) {
   const scores = [
     ['musica', state.hype], [ageGroup(state.eta) === 'serale' ? 'serale' : 'diploma', state.voti],
     ['lavoro', (state.euro * 80) / 300], ['crew', state.fra], ['amore', state.single ? 0 : state.partner],
   ];
-  const best = scores.filter(([, value]) => value >= GOOD_ENDING).sort((a, b) => b[1] - a[1])[0];
+  const reached = scores.filter(([, value]) => value >= GOOD_ENDING).sort((a, b) => b[1] - a[1]);
+  // Friends come with the story: they name the ending only when nothing else was built.
+  const best = reached.find(([key]) => key !== 'crew') ?? reached[0];
   return ENDINGS[best ? best[0] : 'comparsa'];
 }
 
@@ -212,9 +218,48 @@ function spendBand(state, { lesson = false, home = false } = {}) {
   apply(state, { guai: -3 });
   state.band += 1;
   if (state.band >= BANDS.length) nextDay(state);
+  friends(state);
 }
 
-const eligible = (state, e) => e.id !== state.lastEvent
+const stamp = (state) => (state.day - 1) * BANDS.length + state.band;
+
+// A request left waiting is missed; now and then a new one arrives.
+function friends(state) {
+  const waiting = state.request && REQUESTS.find((r) => r.id === state.request.id);
+  if (waiting && stamp(state) >= state.request.until) {
+    apply(state, waiting.miss);
+    extend(state, `Hai dato buca: ${PEOPLE[waiting.who].name}.`);
+    state.request = null;
+  } else if (!state.request && random(state) < REQUEST_CHANCE) {
+    const open = openPlaces(state);
+    const choices = REQUESTS.filter((r) => open.includes(r.at) && (!r.from || state.chapter >= r.from) && !(r.partner && state.single));
+    if (choices.length) state.request = { id: pick(state, choices).id, until: stamp(state) + REQUEST_BANDS };
+  }
+}
+
+/** Go to whoever asked for you (it takes the band), or say you cannot. */
+export function meet(state, go = true) {
+  assertFree(state);
+  const request = state.request && REQUESTS.find((r) => r.id === state.request.id);
+  if (!request) throw new GameError('Nessuno ti sta aspettando.');
+  state.request = null;
+  const who = PEOPLE[request.who].name;
+  if (!go) {
+    // Saying no in advance costs half of disappearing.
+    apply(state, Object.fromEntries(Object.entries(request.miss).map(([key, n]) => [key, Math.round(n / 2)])));
+    say(state, `${who}: "Vabbè, grazie che l’hai detto."`);
+  } else {
+    apply(state, request.effects);
+    say(state, `Ci sei. ${who} non lo dice, ma se lo segna.`);
+    spendBand(state, { home: request.at === 'casa' });
+    state.request = null; // nobody else calls the moment you arrive
+  }
+  check(state);
+  if (go) followUp(state);
+  return state;
+}
+
+const eligible = (state, e) => e.id !== state.lastEvent && !e.chained
   && (!e.requires || state.items.includes(e.requires))
   && (!e.from || state.chapter >= e.from)
   && (!e.only || e.only === state.genere)
@@ -225,6 +270,16 @@ function maybeEvent(state) {
   if (random(state) >= EVENT_CHANCE) return;
   state.event = pick(state, EVENTS.filter((e) => eligible(state, e))).id;
   state.lastEvent = state.event;
+}
+
+// A past choice comes back first; otherwise something may just happen.
+function followUp(state) {
+  if (state.ending || state.event) return;
+  const due = (state.pending ?? []).find((p) => p.day <= state.day);
+  if (!due) return;
+  state.pending = state.pending.filter((p) => p !== due);
+  const scene = EVENTS.find((e) => e.id === due.id);
+  if (!(scene.partner && state.single)) state.event = due.id;
 }
 
 // 0.5 is the plain outcome (also for actions with no mission); below it, rewards fall fast.
@@ -369,6 +424,7 @@ export function doAction(state, id, score) {
     say(state, night ? 'A casa. Il telefono si carica, tu quasi.' : 'Non fai niente. Con grande impegno.');
     spendBand(state, { home: true });
     check(state);
+    followUp(state);
     return state;
   }
   if (!Object.hasOwn(ACTIONS, id)) throw new GameError('Mossa sconosciuta.');
@@ -381,7 +437,8 @@ export function doAction(state, id, score) {
   broadcast(state, alarm, state.log[0]);
   spendBand(state, { lesson: Boolean(action.subject), home: action.at === 'casa' });
   check(state);
-  if (!state.ending) maybeEvent(state);
+  followUp(state);
+  if (!state.ending && !state.event) maybeEvent(state);
   return state;
 }
 
@@ -458,6 +515,9 @@ export function choose(state, index) {
   const alarm = state.allarme;
   apply(state, option.effects);
   say(state, option.reply);
+  if (option.later) {
+    state.pending = [...(state.pending ?? []).filter((p) => p.id !== option.later.id), { id: option.later.id, day: state.day + option.later.days }];
+  }
   broadcast(state, alarm, state.log[0]);
   state.event = null;
   check(state);
@@ -473,9 +533,25 @@ function stagesOf(state, action) {
   return [{ type, hint: `Livello ${level}. ${hint}`, level, ...(type === 'frase' && { questions: FRASI[track][level - 1] }) }];
 }
 
+/** Who is out there now, and where. Whoever asked for you stands at the meeting place. */
+function peopleOf(state, places, request) {
+  const around = {};
+  if (state.band !== NIGHT) {
+    Object.assign(around, { miri: 'piazzale', dema: 'piazzale', tito: 'piazzale' });
+    if (!state.single && state.band > 0) around.partner = state.band === 2 && places.includes('ciambella') ? 'ciambella' : 'piazzale';
+  }
+  if (request) around[request.who] = request.at;
+  return Object.entries(around).map(([id, at]) => ({
+    id, at, name: fill(state, PEOPLE[id].name), color: PEOPLE[id].color,
+    female: id === 'partner' ? state.partnerKind === 'tipa' : Boolean(PEOPLE[id].female),
+    urgent: request?.who === id, lines: PEOPLE[id].lines.map((line) => fill(state, line)),
+  }));
+}
+
 /** What the client needs to draw the screen. */
 export function view(state) {
-  const { seed, lastEvent, event, nightOut, ...visible } = state;
+  const { seed, lastEvent, event, nightOut, pending, request: asked, ...visible } = state;
+  const request = asked && REQUESTS.find((r) => r.id === asked.id);
   const scene = event && sceneOf(event);
   const places = openPlaces(state);
   const chapter = CHAPTERS[state.chapter - 1];
@@ -502,6 +578,10 @@ export function view(state) {
     places,
     chapterTitle: chapter.title,
     goals: goals(state),
+    people: peopleOf(state, places, request),
+    request: request
+      ? { who: fill(state, PEOPLE[request.who].name), at: request.at, text: fill(state, request.text), left: asked.until - stamp(state) }
+      : null,
     actions,
     event: scene
       ? { title: fill(state, scene.title), text: fill(state, scene.text), options: scene.options.map((o) => fill(state, o.label)) }

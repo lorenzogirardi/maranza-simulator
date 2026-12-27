@@ -93,6 +93,7 @@ export function createIso(ctx) {
     ctx.font = `bold ${size}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.lineWidth = 4;
+    ctx.lineJoin = 'round';
     ctx.strokeStyle = '#000b';
     ctx.strokeText(value, x, y);
     ctx.fillStyle = color;
@@ -242,6 +243,10 @@ export function createIso(ctx) {
       },
     });
     const important = [];
+    for (const p of scene.people) {
+      const who = figure(p.x, p.y, { body: p.color, female: p.female, walking: false }, `${p.urgent ? '❗' : ''}${p.name}`);
+      important.push(who); // never fully lost behind a tall building
+    }
     for (const walker of scene.walkers) list.push(figure(walker.x, walker.y, { body: '#8b6fb0' }, walker.line));
     for (const guard of scene.mission?.guards ?? []) important.push(figure(guard.x, guard.y, { body: '#2f6fd0' }, scene.mission.guardName));
     if (scene.patrol) important.push(figure(scene.patrol.x, scene.patrol.y, { body: scene.pursuer.color }, scene.pursuer.label));

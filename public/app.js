@@ -5,6 +5,7 @@ import { createWorld } from './world.js';
 const STORE = 'maranza-id';
 const HINTS = 'maranza-hints';
 const BARS = [['aura', 'Aura'], ['rispetto', 'Rispetto'], ['partner', 'Partner'], ['famiglia', 'Famiglia'], ['hype', 'Hype'], ['voti', 'Voti'], ['guai', 'Guai'], ['allarme', 'Allarme TG'], ['batteria', 'Batteria']];
+const MAIN_BARS = new Set(['aura', 'rispetto', 'famiglia', 'guai']); // the rest is one tap away
 const GROUPS = [['fra', 'I fra'], ['compagni', 'Compagni'], ['sette', 'Quartiere 7'], ['quartiere', 'Adulti']];
 const BAND_ICONS = ['🌅', '☀️', '🌆', '🌙'];
 const LABELS = { euro: '€', merce: 'merce', aura: 'aura', rispetto: 'rispetto', partner: 'partner', famiglia: 'famiglia', fra: 'fra', hype: 'hype', voti: 'voti', guai: 'guai', allarme: 'allarme', compagni: 'compagni', sette: 'sette', quartiere: 'adulti', batteria: 'batteria' };
@@ -58,6 +59,7 @@ export const world = createWorld($('#world'), {
   onArrive: openPlace,
   onCaught: () => send('/api/caught', {}),
   onEscaped: () => send('/api/escaped', {}),
+  onTalk: (person) => toast(`${person.name}: ${person.lines[Math.floor(Math.random() * person.lines.length)]}`),
   onMissionEnd: (score) => {
     $('#mission').hidden = true;
     stageDone(score);
@@ -150,12 +152,14 @@ function render() {
   $('#stats').replaceChildren(
     el('p', `Obiettivi: ${state.chapterTitle}`, { className: 'dim' }),
     ...goalRows(),
-    el('p', 'Tu', { className: 'dim' }),
-    ...BARS.map(bar),
-    el('p', 'Gruppi', { className: 'dim' }),
-    ...GROUPS.map(bar),
-    el('p', 'Materie', { className: 'dim' }),
-    el('p', lessons.join(' · ')),
+    ...BARS.filter(([key]) => MAIN_BARS.has(key)).map(bar),
+    more(
+      ...BARS.filter(([key]) => !MAIN_BARS.has(key)).map(bar),
+      el('p', 'Gruppi', { className: 'dim' }),
+      ...GROUPS.map(bar),
+      el('p', 'Materie', { className: 'dim' }),
+      el('p', lessons.join(' · ')),
+    ),
   );
   const items = new Set(catalog.items.filter((i) => state.items.includes(i.id)).map((i) => i.slot));
   // A monopattino with a flat battery is just something to push.
@@ -163,12 +167,28 @@ function render() {
   world.setLook({
     items, stars, band: state.band, girl: state.genere === 'f', places: state.places,
     speed: ride * (1 + state.materie.fisica * 0.04),
-    friendly: state.quartiere >= 60, noisy: state.allarme >= 50, aura: state.aura,
+    friendly: state.quartiere >= 60, noisy: state.allarme >= 50, aura: state.aura, crowd: state.people,
   });
   $('#places').replaceChildren(...PLACES.filter((p) => state.places.includes(p.id)).map((p) => button(p.icon, () => {
     if (!world.status) world.walkToPlace(p.id);
   }, { title: p.name, ariaLabel: p.name })));
+  const asked = state.request;
+  $('#request').hidden = !asked;
+  if (asked) {
+    $('#request').textContent = `❗ ${asked.who} · ${PLACES.find((p) => p.id === asked.at).name} · ${waitText(asked.left)}`;
+  }
   showScreen();
+}
+
+const waitText = (left) => (left <= 1 ? 'adesso o mai' : `aspetta ${left} fasce`);
+
+// "Everything else" stays open or closed across redraws.
+let moreOpen = false;
+function more(...content) {
+  const node = el('details', undefined, { open: moreOpen });
+  node.append(el('summary', 'Tutto il resto'), ...content);
+  node.addEventListener('toggle', () => { moreOpen = node.open; });
+  return node;
 }
 
 const goalRows = () => state.goals.map((g) => el('p', `${g.done ? '✅' : '⬜'} ${g.label}: ${g.now}/${g.need}`));
@@ -216,7 +236,7 @@ function showStart() {
     el('p', 'Sei capitoli per farti un nome, senza perdere chi conta.'),
     name,
     row('Sei', 'genere', [['m', 'Ragazzo'], ['f', 'Ragazza']]),
-    row('Stai con', 'partner', [['tipa', 'La tipa'], ['tipo', 'Il tipo']]),
+    row('Stai con', 'partner', [['tipa', 'Fede, la tipa'], ['tipo', 'Il tipo']]),
     row('Età', 'eta', [16, 17, 18, 19, 20, 21].map((n) => [n, String(n)])),
     ageNote,
     button('Inizia', () => send('/api/new', { nome: name.value, ...choice }), { className: 'primary' }),
@@ -255,6 +275,11 @@ function openPlace(placeId) {
   });
   if (placeId === 'ciambella' && !state.night) choices.push(button('🛒 Negozio', () => openShop(), { className: 'primary' }));
   if (placeId === 'piazzale' && !state.night) choices.push(button('🧺 Bancarella del tarocco', () => openShop(true), { className: 'primary' }));
+  if (state.request?.at === placeId) {
+    const node = button(`❗ Raggiungi ${state.request.who}`, () => send('/api/meet', { go: true }), { className: 'main' });
+    node.append(el('small', `${state.request.text} Usa questa fascia, ${waitText(state.request.left)}.`));
+    choices.unshift(node, button('Dai buca (ma avvisa)', () => send('/api/meet', { go: false })));
+  }
   if (placeId === 'bus') {
     choices.push(el('p', 'Sali sul 91 (2 €, non consuma tempo)', { className: 'dim' }));
     for (const to of PLACES.filter((p) => p.id !== 'bus' && state.places.includes(p.id))) {
@@ -368,6 +393,9 @@ setInterval(() => {
 
 $('#close').addEventListener('click', closeSheet);
 $('#clock').addEventListener('click', openClock);
+$('#request').addEventListener('click', () => {
+  if (state.request && !world.status) world.walkToPlace(state.request.at);
+});
 $('#abort').addEventListener('click', () => world.abortMission());
 // One drop-down at a time: the overview map or the statistics.
 function toggle(panel) {
@@ -415,6 +443,7 @@ function drawMap() {
     const main = state.actions.some((a) => a.main && a.at === place.id);
     label(open ? `${main ? '⭐' : ''}${place.icon}` : '🔒', x + w / 2, y + h / 2, 62);
     label(place.name, x + w / 2, y + h / 2 + 52, 40);
+    if (state.request?.at === place.id) label('❗', x + w - 20, y + 30, 70);
   }
   radar.guards.forEach((g) => dot(g, 22, '#2f6fd0'));
   radar.hunters.forEach((h) => dot(h, 26, '#ff5a5a'));

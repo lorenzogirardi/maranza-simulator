@@ -14,6 +14,8 @@ input { width: 100%; user-select: text; -webkit-user-select: text; }
 #hud > * { pointer-events: auto; }
 #top { display: flex; align-items: center; gap: 5px; background: #0d0f22e6; border-radius: 14px; padding: 4px 5px 4px 10px; white-space: nowrap; font-size: 15px; }
 #money { color: var(--lime); }
+#request { display: block; width: 100%; margin-top: 6px; min-height: 40px; padding: 4px 10px; font-size: 14px; border-color: var(--pink); background: #0d0f22e6; }
+#stats summary { padding: 8px 0 4px; color: var(--lime); cursor: pointer; }
 #stats p { margin: 6px 0 2px; }
 #stats { max-height: 70vh; overflow-y: auto; }
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

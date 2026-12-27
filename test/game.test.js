@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { ACTIONS, CHAPTERS, EVENTS, FINALES, ITEMS, MAX_DAYS } from '../game/data.js';
-import { buy, caught, choose, doAction, GameError, newGame, stars, view } from '../game/engine.js';
+import { buy, caught, choose, doAction, GameError, meet, newGame, stars, view } from '../game/engine.js';
 import { blocked, BUILDINGS, findPath, GUARD_ROUTES, MARKET_DOOR, PLACES, SPOTS, STREETS_X, STREETS_Y, WORLD } from '../public/map.js';
 import { createApp } from '../server.js';
 
@@ -61,6 +61,7 @@ function campaign(genere, partner, seed, eta = 18, score = 0.8) {
     if (goal?.label === 'Monopattino' && !attempt(() => buy(state, 'monopattino'))) attempt(() => doAction(state, 'consegne', score));
     if (state.event) continue;
     if (key === 'aura') for (const id of SHOPPING) attempt(() => buy(state, id));
+    if (state.band !== 3 && state.request && state.band !== (eta >= 19 ? 2 : 0) && attempt(() => meet(state))) continue;
     if (state.band === 3) {
       doAction(state, 'aspetta');
       continue;
@@ -96,7 +97,7 @@ test('character choices are validated and shape the text', () => {
     assert.throws(() => game(bad), GameError);
   }
   const name = (partner) => view(game({ partner })).actions.find((a) => a.id === 'chiama').name;
-  assert.equal(name('tipa'), 'Chiama la tipa');
+  assert.equal(name('tipa'), 'Chiama Fede');
   assert.equal(name('tipo'), 'Chiama il tipo');
 });
 
@@ -229,6 +230,35 @@ test('lessons raise levels up to three, then close', () => {
   }
   Object.assign(state, { band: 0, event: null });
   assert.throws(() => doAction(state, 'lez_musica', 1), GameError);
+});
+
+test('a friend waits a few bands, then it is a no-show', () => {
+  const ask = () => Object.assign(game({}, 6), { request: { id: 'beat', until: 3 } });
+  assert.equal(view(ask()).request.at, 'piazzale');
+  assert.ok(view(ask()).people.find((p) => p.id === 'miri').urgent);
+  const there = ask();
+  meet(there);
+  assert.deepEqual([there.fra, there.band, there.request], [35, 1, null]);
+  const no = ask();
+  meet(no, false);
+  assert.deepEqual([no.fra, no.band], [26, 0]);
+  const gone = Object.assign(ask(), { band: 2 });
+  doAction(gone, 'aspetta');
+  assert.equal(gone.fra, 22);
+  assert.throws(() => meet(game()), GameError);
+});
+
+test('choices come back days later', () => {
+  const state = Object.assign(game({}, 8), { event: 'colletta' });
+  choose(state, 0);
+  assert.deepEqual(state.pending, [{ id: 'demaRende', day: 4 }]);
+  Object.assign(state, { day: 4, event: null });
+  doAction(state, 'aspetta');
+  assert.equal(state.event, 'demaRende');
+  assert.deepEqual(state.pending, []);
+  const followUps = EVENTS.flatMap((e) => e.options.map((o) => o.later?.id).filter(Boolean));
+  for (const id of followUps) assert.ok(EVENTS.find((e) => e.id === id)?.chained, id);
+  assert.equal(followUps.length, EVENTS.filter((e) => e.chained).length);
 });
 
 test('every scene has options and every chapter a finale', () => {

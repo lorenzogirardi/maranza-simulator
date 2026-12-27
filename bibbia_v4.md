@@ -68,6 +68,7 @@ Regola: una o due parole di slang per frase. Le parole arabe sono lessico di gru
 Nomi di lavoro: Miri, Dema, Tito (i fra), Gianmaria (la posa). Da confermare. Cast giovane tra **16 e 21 anni**. [I]
 
 - **Protagonista:** ragazzo o ragazza, scelto all'inizio insieme all'età (16–21), senza origine né cognome. Stesse missioni, stessi mezzi, stesse statistiche. [I]
+- **La tipa** si chiama **Fede** (il tipo per ora non ha nome). [I]
 - **La tipa o il tipo:** si sceglie all'inizio, indipendentemente dal genere del protagonista. Sotto, «il partner». [I]
 - **Il partner:** coetaneo del protagonista. Ha obiettivi suoi (studio, lavoro, un progetto), può dire di no, può lasciare. Non è un premio né un oggetto da collezionare.
 - **Doppio metro:** [F] le ragazze nelle crew sono giudicate più duramente. [I] Con la protagonista, lo stesso gesto può costare più commenti e più attrito a casa; con la ragazza dei fra succede davanti a lui. Il gioco lo mostra, permette di rispondere e non premia chi giudica.
@@ -196,7 +197,7 @@ La missione finale si apre quando sono soddisfatti tutti gli obiettivi e sono pa
 | 5 | I fra 60, Hype 30, Aura 50 | 3 |
 | 6 | Rispetto 55, Adulti del quartiere 55, Aura 50 | 2 |
 
-Chi resta single salta gli obiettivi dell'anniversario, non i giorni. Un finale "di strada" (musica, diploma, lavoro, crew, amore) si ottiene a 70 o più.
+Chi resta single salta gli obiettivi dell'anniversario, non i giorni. Un finale personale (musica, diploma, lavoro, amore) si ottiene a 70 o più; "Il gruppo" resta se non ne hai costruito nessuno.
 
 ### 7.11 Aura
 
@@ -204,6 +205,19 @@ Chi resta single salta gli obiettivi dell'anniversario, non i giorni. Un finale 
 - La gente per strada reagisce: saluti se è alta, "Chi è?" se è bassa.
 - Quello che si indossa fa da pavimento: l'aura non scende sotto il valore dei capi comprati.
 - La **bancarella del tarocco** al Piazzale è aperta dal capitolo 1 (tarocchi, cappellino, catenina, bici); il resto alla Gran Ciambella.
+
+### 7.12 Fra e partner in strada
+
+- Miri, Dema, Tito e il partner stanno sulla mappa; toccandoli dicono una battuta.
+- Ogni tanto uno chiede di raggiungerlo (❗): aspetta 3 fasce. Andare usa una fascia e rende; avvisare che non si va costa la metà; sparire costa tutto.
+
+### 7.13 Scelte che tornano
+
+Alcune risposte agli eventi producono un seguito dopo 2–5 giorni (la multa di Dema, il vetro, la signora del terzo piano, il video dell'agenzia, il fischio del barista, gli appunti, la posizione attiva).
+
+### 7.14 Schermo
+
+In 📊 si vedono gli obiettivi e quattro barre (Aura, Rispetto, Famiglia, Guai); il resto sta sotto "Tutto il resto".
 
 ## 8. Statistiche e meccaniche
 

@@ -380,7 +380,7 @@ export const EVENTS = [
     { label: 'Ammetti', effects: { aura: -10, rispetto: 3 }, reply: 'Controllate le cuciture, l’aura crolla. L’onestà resta.' },
   ] },
   { id: 'vicina', title: 'La signora del terzo piano', text: 'Ha la spesa pesante e ti guarda come un titolo di TeleAllarme.', options: [
-    { label: 'Porta su le borse', effects: { rispetto: 5, quartiere: 10, euro: 5 }, reply: 'Cinque euro e una caramella del 2009.' },
+    { label: 'Porta su le borse', later: { id: 'vicinaTesta', days: 4 }, effects: { rispetto: 5, quartiere: 10, euro: 5 }, reply: 'Cinque euro e una caramella del 2009.' },
     { label: 'Fingi una chiamata', effects: { rispetto: -4, quartiere: -8 }, reply: 'Il telefono squilla davvero mentre lo tieni all’orecchio.' },
   ] },
   { id: 'verifica', title: 'Verifica a sorpresa', from: 2, text: 'Domani? No: adesso.', options: [
@@ -392,28 +392,28 @@ export const EVENTS = [
     { label: 'Blocca', effects: { voti: 2 }, reply: 'Primo uso documentato del pensiero critico.' },
   ] },
   { id: 'agenzia', title: 'L’agenzia', from: 3, ages: ['diciotto', 'serale'], text: '"Ci piaci. Però più aggressiv{a}: la gente paga per avere paura."', options: [
-    { label: 'Firma (100 €)', effects: { euro: 100, hype: 12, allarme: 22, fra: -8, famiglia: -6, partner: -8, rispetto: -6 }, reply: 'Il personaggio ti resta addosso anche quando spegni il telefono.' },
+    { label: 'Firma (100 €)', later: { id: 'videoVecchio', days: 5 }, effects: { euro: 100, hype: 12, allarme: 22, fra: -8, famiglia: -6, partner: -8, rispetto: -6 }, reply: 'Il personaggio ti resta addosso anche quando spegni il telefono.' },
     { label: '"Faccio a modo mio"', effects: { rispetto: 8, fra: 6 }, reply: 'Niente soldi. La faccia resta tua.' },
   ] },
   { id: 'saluto', title: 'Uno nuovo in piazzale', text: 'Arriva da un altro quartiere. Felpa nera, catenina: lettura estetica superata.', options: [
     { label: 'Stretta di mano completa', effects: { fra: 10, rispetto: 3 }, reply: 'Cinque minuti dopo è come se vi conosceste dalle elementari.' },
-    { label: '"E tu chi sei?"', effects: { aura: 7, fra: -6, rispetto: -3 }, reply: 'Se ne va. Era il cugino di Dema.' },
+    { label: '"E tu chi sei?"', later: { id: 'cugino', days: 2 }, effects: { aura: 7, fra: -6, rispetto: -3 }, reply: 'Se ne va. Era il cugino di Dema.' },
   ] },
   { id: 'tavola', title: 'Discorso serio a tavola', text: '"Perché ti vesti così? E un lavoro serio?"', options: [
     { label: 'Fai vedere cosa stai costruendo', effects: { famiglia: 12, voti: 3, rispetto: 2 }, reply: 'Silenzio. "E la scuola?" È quasi un sì.' },
     { label: 'Alzati da tavola', effects: { famiglia: -14, aura: 4 }, reply: 'Uscita scenica. Torni per la cena.' },
   ] },
   { id: 'colletta', title: 'Dema è nei guai', text: 'Ha una multa e non lo può dire a casa. "Siamo fratelli o no?"', options: [
-    { label: 'Metti 30 €', effects: { euro: -30, fra: 16, rispetto: 6 }, reply: 'Giura che ridà tutto. Wallah. Vedremo.' },
-    { label: 'Digli di parlarne a casa', effects: { fra: -8, famiglia: 6, rispetto: 2 }, reply: '"Sei cambiat{a}." Sono passati quattro minuti.' },
+    { label: 'Metti 30 €', later: { id: 'demaRende', days: 3 }, effects: { euro: -30, fra: 16, rispetto: 6 }, reply: 'Giura che ridà tutto. Wallah. Vedremo.' },
+    { label: 'Digli di parlarne a casa', later: { id: 'demaCasa', days: 2 }, effects: { fra: -8, famiglia: 6, rispetto: 2 }, reply: '"Sei cambiat{a}." Sono passati quattro minuti.' },
   ] },
   { id: 'miri', title: 'Il piano di Miri', text: 'Miri ha organizzato tutto: turni, soldi, vie di fuga. Manca che qualcuno ascolti.', options: [
     { label: 'Fai come dice', effects: { fra: 8, rispetto: 4, allarme: -8 }, reply: 'Funziona. Come sempre.' },
     { label: 'Improvvisa', effects: { aura: 6, fra: -5, allarme: 10 }, reply: '"Bravo genio." Funziona a metà.' },
   ] },
   { id: 'vetro', title: 'Chi è stato?', text: 'Il vetro della pensilina è crepato. Sai che è stato Tito, col pallone.', options: [
-    { label: '"Non ho visto niente"', effects: { fra: 12, guai: 10, quartiere: -6, rispetto: -3 }, reply: 'Intanto sospettano di tutti.' },
-    { label: 'Convinci Tito a dirlo', effects: { fra: -3, rispetto: 9, allarme: -10 }, reply: 'Paga a rate. Il barista gli offre un tè.' },
+    { label: '"Non ho visto niente"', later: { id: 'vetroSospetto', days: 2 }, effects: { fra: 12, guai: 10, quartiere: -6, rispetto: -3 }, reply: 'Intanto sospettano di tutti.' },
+    { label: 'Convinci Tito a dirlo', later: { id: 'vetroGrazie', days: 3 }, effects: { fra: -3, rispetto: 9, allarme: -10 }, reply: 'Paga a rate. Il barista gli offre un tè.' },
   ] },
   { id: 'compleanno', title: 'Casa o i fra', text: 'Compleanno in famiglia. La compagnia passa tra dieci minuti.', options: [
     { label: 'Resti a casa', effects: { famiglia: 18, fra: -6, rispetto: 3 }, reply: 'Nessuno nel gruppo osa obiettare.' },
@@ -441,7 +441,7 @@ export const EVENTS = [
   ] },
   { id: 'dovesei', title: '"Dove sei?"', partner: true, text: 'Messaggio {delpartner}. Avevate appuntamento venti minuti fa.', options: [
     { label: 'Di’ la verità e corri', effects: { partner: 6, rispetto: 4, fra: -4 }, reply: '"Almeno non mi racconti storie."' },
-    { label: '"Sto arrivando" (dal divano)', effects: { partner: -15, rispetto: -5 }, reply: 'Ha la tua posizione attiva.' },
+    { label: '"Sto arrivando" (dal divano)', later: { id: 'conto', days: 2 }, effects: { partner: -15, rispetto: -5 }, reply: 'Ha la tua posizione attiva.' },
   ] },
   { id: 'progetto', title: 'Il progetto {delpartner}', partner: true, from: 2, text: '{Partner} ha un colloquio per un corso fuori città. "Che ne pensi?"', options: [
     { label: '"Vai, sei brav{x}"', effects: { partner: 16, rispetto: 6 }, reply: 'Ci va. Ti chiama appena esce.' },
@@ -481,11 +481,75 @@ export const EVENTS = [
     { label: 'Non ora', effects: { famiglia: -8, aura: 4 }, reply: '"E quando?" Domanda ancora aperta.' },
   ] },
   { id: 'appunti', title: 'Gli appunti', from: 2, text: 'Un compagno di classe ha saltato e ti chiede gli appunti.', options: [
-    { label: 'Passali', effects: { compagni: 14, voti: 2 }, reply: 'Ti deve un favore. Si segna tutto.' },
-    { label: '"Cavoli tuoi"', effects: { compagni: -14, aura: 3 }, reply: 'Si ricorderà. Anche questo si segna.' },
+    { label: 'Passali', later: { id: 'favore', days: 3 }, effects: { compagni: 14, voti: 2 }, reply: 'Ti deve un favore. Si segna tutto.' },
+    { label: '"Cavoli tuoi"', later: { id: 'spiata', days: 2 }, effects: { compagni: -14, aura: 3 }, reply: 'Si ricorderà. Anche questo si segna.' },
   ] },
   { id: 'barista', title: 'Il barista', text: '"La saracinesca è bloccata. Voi che state sempre qui, date una mano?"', options: [
-    { label: 'Tirate su la saracinesca', effects: { quartiere: 14, rispetto: 4, fra: 3 }, reply: '"Quando arriva il vigile vi faccio un fischio."' },
+    { label: 'Tirate su la saracinesca', later: { id: 'fischio', days: 3 }, effects: { quartiere: 14, rispetto: 4, fra: 3 }, reply: '"Quando arriva il vigile vi faccio un fischio."' },
     { label: '"Non è il mio lavoro"', effects: { quartiere: -12 }, reply: 'Ha già il numero in mano.' },
   ] },
+  // Follow-ups: they arrive days after the choice that caused them.
+  { id: 'demaRende', chained: true, title: 'Dema e i 30 €', text: 'Dema arriva con venti euro in monete. "Gli altri dieci sono sul telefono."', options: [
+    { label: '"Va bene così"', effects: { euro: 20, fra: 10, rispetto: 3 }, reply: 'Non se lo scorda. Il telefono invece sì.' },
+    { label: '"Erano trenta"', effects: { euro: 30, fra: -8 }, reply: 'Li trova. Ti guarda come un esattore.' },
+  ] },
+  { id: 'demaCasa', chained: true, title: 'La madre di Dema', text: '"Me l’ha detto. Grazie che gli hai dato quel consiglio."', options: [
+    { label: '"Non ho fatto niente"', effects: { quartiere: 10, rispetto: 4 }, reply: 'Ti manda a casa con una teglia.' },
+    { label: 'Di’ a Dema che era per lui', effects: { fra: 10 }, reply: '"Lo so. Non ripeterlo."' },
+  ] },
+  { id: 'vetroSospetto', chained: true, title: 'Il barista ha ripensato al vetro', text: '"Voi state sempre lì. Qualcuno ha visto."', options: [
+    { label: 'Di’ come è andata', effects: { quartiere: 6, fra: -6, guai: -10 }, reply: 'Tito paga. Ti parla di nuovo dopo due giorni.' },
+    { label: 'Continua a non sapere', effects: { quartiere: -14, fra: 6, guai: 10 }, reply: 'Adesso il barista conta anche i tovaglioli.' },
+  ] },
+  { id: 'vetroGrazie', chained: true, title: 'Il vetro, ultima rata', text: 'Tito ha pagato. Il barista mette fuori due sedie "per voi".', options: [
+    { label: 'Sedetevi', effects: { quartiere: 12, fra: 6 }, reply: 'Prima volta che una sedia è un riconoscimento.' },
+    { label: '"Siamo a posto"', effects: { aura: 5, quartiere: 4 }, reply: 'Restate in piedi, con grande dignità.' },
+  ] },
+  { id: 'vicinaTesta', chained: true, title: 'La signora testimonia', text: 'Un vigile chiede di te. La signora del terzo piano risponde per prima.', options: [
+    { label: 'Ringraziala', effects: { guai: -30, quartiere: 8 }, reply: '"Questo mi porta la spesa." Caso chiuso.' },
+    { label: 'Fingi di non conoscerla', effects: { guai: -10, quartiere: -10, aura: 4 }, reply: 'La signora prende nota.' },
+  ] },
+  { id: 'cugino', chained: true, title: 'Il cugino di Dema', text: 'Quello del "E tu chi sei?" adesso organizza una serata. Siete invitati tutti, meno uno.', options: [
+    { label: 'Chiedi scusa', effects: { fra: 10, rispetto: 5, aura: -4 }, reply: 'Invito esteso. Con riserva.' },
+    { label: '"Tanto avevo da fare"', effects: { fra: -8, aura: 4 }, reply: 'Passi la serata a guardare le storie degli altri.' },
+  ] },
+  { id: 'videoVecchio', chained: true, title: 'L’agenzia ripubblica', text: 'Il video con la faccia cattiva torna in giro, con un titolo nuovo. Lo vede anche il preside.', options: [
+    { label: 'Chiedi di toglierlo', effects: { euro: -40, allarme: -10, famiglia: 4 }, reply: 'Si può togliere. A pagamento.' },
+    { label: 'Lascialo girare', effects: { hype: 10, allarme: 18, famiglia: -8, voti: -4 }, reply: 'Sei famoso per una cosa che non hai mai detto.' },
+  ] },
+  { id: 'fischio', chained: true, title: 'Il fischio del barista', text: 'Un fischio lungo dal bancone: stanno arrivando i vigili.', options: [
+    { label: 'Tutti composti', effects: { guai: -25, quartiere: 3 }, reply: 'Trovano quattro persone che parlano di scuola. Sospettissimo, ma legale.' },
+    { label: 'Restate come siete', effects: { aura: 6, guai: 6, quartiere: -6 }, reply: 'Il barista non fischierà più tanto presto.' },
+  ] },
+  { id: 'favore', chained: true, title: 'Il favore degli appunti', text: '"Oggi ti copro io col prof. Siamo pari."', options: [
+    { label: 'Accetta', effects: { voti: 6, famiglia: 6 }, reply: 'Risulti presente, interessato e persino puntuale.' },
+    { label: '"Tienilo per la verifica"', effects: { voti: 10, compagni: 4 }, reply: 'Investimento. Il primo della tua vita.' },
+  ] },
+  { id: 'spiata', chained: true, title: 'Qualcuno ha parlato', text: 'Il compagno senza appunti ha raccontato al prof dov’eri martedì.', options: [
+    { label: 'Ammetti', effects: { voti: -4, famiglia: -3, rispetto: 6 }, reply: 'Il prof è così stupito che chiude un occhio.' },
+    { label: '"Era mio cugino"', effects: { voti: -8, famiglia: -8 }, reply: 'Non hai cugini iscritti. Lo sanno.' },
+  ] },
+  { id: 'conto', chained: true, partner: true, title: 'La posizione attiva', text: '{Partner} ha salvato lo screenshot del divano.', options: [
+    { label: 'Chiedi scusa sul serio', effects: { partner: 10, rispetto: 4 }, reply: '"La prossima volta dimmelo e basta."' },
+    { label: '"Era un errore del GPS"', effects: { partner: -12, rispetto: -4 }, reply: 'Il GPS non ha commentato.' },
+  ] },
+];
+
+// Friends and partner on the map. A request waits a few bands, then it is missed.
+export const PEOPLE = {
+  miri: { name: 'Miri', color: '#e2558f', female: true, lines: ['"Ho un piano. Ascolta, stavolta."', '"Se vi fanno domande, rispondo io."', '"Hai mangiato?"'] },
+  dema: { name: 'Dema', color: '#2f9e6e', lines: ['"Wallah stavolta li ridò."', '"Hai visto il mio video? Sii sincero."', '"Bella fra."'] },
+  tito: { name: 'Tito', color: '#d9832f', lines: ['"Non sono stato io. Qualunque cosa sia."', '"Mio padre ha le ciabatte nuove. Stai attento."', '"Due tiri?"'] },
+  partner: { name: '{Partner}', color: '#8a5bd1', lines: ['"Stasera ci sei o ci sei in foto?"', '"Ho il colloquio. Incrocia le dita."', '"Il tuo cappuccio lo tengo io."'] },
+};
+
+export const REQUESTS = [
+  { id: 'beat', who: 'miri', at: 'piazzale', text: 'Miri vuole provare il piano della serata.', effects: { fra: 5, rispetto: 3 }, miss: { fra: -8 } },
+  { id: 'panchina', who: 'dema', at: 'piazzale', text: 'Dema deve raccontare una cosa. Urgentissima.', effects: { fra: 5, aura: 3 }, miss: { fra: -7 } },
+  { id: 'spesa', who: 'tito', at: 'casa', text: 'Tito porta su un armadio e ha bisogno di braccia.', effects: { fra: 4, quartiere: 6 }, miss: { fra: -6, quartiere: -3 } },
+  { id: 'compiti', who: 'miri', at: 'scuola', from: 2, text: 'Miri ripassa in ITIS. "Vieni o resti ignorante."', effects: { voti: 7, compagni: 8, fra: 2 }, miss: { fra: -6, compagni: -4 } },
+  { id: 'strofa', who: 'dema', at: 'saletta', from: 2, text: 'Dema ha prenotato la saletta e non ha il testo.', effects: { fra: 4, hype: 8 }, miss: { fra: -8 } },
+  { id: 'vetrine', who: 'partner', at: 'ciambella', from: 3, partner: true, text: '{Partner} è alla Ciambella e vuole compagnia.', effects: { partner: 14, rispetto: 2 }, miss: { partner: -12 } },
+  { id: 'panino', who: 'partner', at: 'piazzale', partner: true, text: '{Partner} ha due panini e venti minuti.', effects: { partner: 12 }, miss: { partner: -10 } },
+  { id: 'sette', who: 'tito', at: 'rivale', from: 4, text: 'Tito è al Sette da solo e fa lo splendido. Recuperalo.', effects: { fra: 6, sette: 6, rispetto: 3 }, miss: { fra: -10, sette: -5 } },
 ];

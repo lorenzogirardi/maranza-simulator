@@ -1,5 +1,5 @@
 // The walkable neighbourhood: movement, map missions, patrol and drawing.
-import { createIso, placeAt, unproject } from './iso.js';
+import { createIso, placeAt, project, unproject } from './iso.js';
 import { blocked, BUILDINGS, canSee, findPath, GUARD_ROUTES, MARKET_DOOR, PLACES, SPOTS, STREETS_X, STREETS_Y, WORLD } from './map.js';
 
 const SPEED = 230;
@@ -19,7 +19,7 @@ const doorOf = (id) => PLACES.find((p) => p.id === id).door;
 // The isometric view is the normal one; ?2d in the address keeps the flat top-down.
 const FLAT = new URLSearchParams(location.search).has('2d');
 
-export function createWorld(canvas, { onArrive, onCaught, onEscaped, onMissionEnd }) {
+export function createWorld(canvas, { onArrive, onCaught, onEscaped, onMissionEnd, onTalk }) {
   const ctx = canvas.getContext('2d');
   const player = { x: 210, y: 340, path: [], facing: 0 };
   const cars = [
@@ -34,6 +34,7 @@ export function createWorld(canvas, { onArrive, onCaught, onEscaped, onMissionEn
   let outfit = new Set();
   let wanted = 0;
   let night = 0;
+  let people = []; // friends and partner, where they are now
   let look = 0; // aura: decides what people say when you pass
   let chase = 1; // pursuer speed: neighbours who like you slow them down
   let alert = 0; // seconds between two patrols after one gives up or catches you
@@ -62,7 +63,16 @@ export function createWorld(canvas, { onArrive, onCaught, onEscaped, onMissionEn
     const art = [(event.clientX - box.left) / scale + camera.x, (event.clientY - box.top) / scale + camera.y];
     const tap = FLAT ? art : unproject(...art);
     const flat = ({ rect: [x, y, w, h] }) => tap[0] >= x && tap[0] <= x + w && tap[1] >= y && tap[1] <= y + h;
-    const place = mission ? null
+    // People are upright figures: the tap is compared on screen, feet to head.
+    const person = mission ? null : people.find((p) => {
+      const [x, y] = FLAT ? [p.x, p.y] : project(p.x, p.y);
+      return Math.abs(art[0] - x) < 18 && art[1] > y - 46 && art[1] < y + 12;
+    });
+    if (person && !person.urgent) {
+      onTalk(person);
+      return;
+    }
+    const place = mission ? null : person ? PLACES.find((p) => p.id === person.at)
       : PLACES.find((p) => dist(tap, p.door) < 60) ?? (FLAT ? PLACES.find(flat) : placeAt(art));
     pendingPlace = place?.id ?? null;
     walkTo(place ? place.door : tap);
@@ -345,6 +355,7 @@ export function createWorld(canvas, { onArrive, onCaught, onEscaped, onMissionEn
     ctx.setTransform(ratio * scale, 0, 0, ratio * scale, 0, 0);
     const [x, y] = iso.draw({
       clock, player, female, outfit, vehicle, cars, mission, patrol, open,
+      people: mission ? [] : people,
       walking: Boolean(player.path.length || keys.size),
       walkers: walkers.map((w, i) => ({ x: w.x, y: w.y, line: Math.sin(clock * 0.7 + w.phase * 3) > 0.8 ? greet(i) : null })),
       target: mission ? mission.targets[mission.done] : null,
@@ -383,6 +394,10 @@ export function createWorld(canvas, { onArrive, onCaught, onEscaped, onMissionEn
     for (const walker of walkers) {
       drawPerson(walker.x, walker.y, '#8b6fb0');
       if (Math.sin(clock * 0.7 + walker.phase * 3) > 0.8) text(greet(walkers.indexOf(walker)), walker.x, walker.y - 26, 16);
+    }
+    for (const p of mission ? [] : people) {
+      drawPerson(p.x, p.y, p.color);
+      text(`${p.urgent ? '❗' : ''}${p.name}`, p.x, p.y - 24, 16);
     }
     if (player.path.length) circle(...player.path.at(-1), 6, '#ffffff99');
     if (mission) {
@@ -434,7 +449,12 @@ export function createWorld(canvas, { onArrive, onCaught, onEscaped, onMissionEn
       paused = value;
       if (value) keys.clear();
     },
-    setLook({ items, stars, band, speed, girl, places, friendly, noisy, aura }) {
+    setLook({ items, stars, band, speed, girl, places, friendly, noisy, aura, crowd }) {
+      // Each one gets a fixed spot beside the door, so they do not stand on each other.
+      const spot = { miri: [-90, -70], dema: [20, 125], tito: [100, -80], partner: [130, 0] };
+      // Where the door is above the building, "in front" means further up.
+      const side = (id) => { const p = PLACES.find((q) => q.id === id); return p.door[1] < p.rect[1] ? -1 : 1; };
+      people = crowd.map((p) => ({ ...p, x: doorOf(p.at)[0] + spot[p.id][0], y: doorOf(p.at)[1] + spot[p.id][1] * side(p.at) }));
       look = aura;
       outfit = items;
       boost = speed;

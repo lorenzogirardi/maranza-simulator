@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buy, catalog, caught, choose, doAction, escaped, GameError, newGame, ride, VERSION, view } from './game/engine.js';
+import { buy, catalog, caught, choose, doAction, escaped, GameError, meet, newGame, ride, VERSION, view } from './game/engine.js';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const MAX_BODY = 1024;
@@ -29,6 +29,8 @@ const STATIC = {
 const HEADERS = {
   'Content-Security-Policy': "default-src 'self'",
   'X-Content-Type-Options': 'nosniff',
+  // The game changes often: a phone must never run yesterday's files.
+  'Cache-Control': 'no-store',
 };
 
 function loadGames(file) {
@@ -91,6 +93,7 @@ export function createApp({ saveFile = join(root, 'data', 'saves-v3.json') } = {
     '/api/action': ({ id, action, score }) => ({ id, state: view(doAction(find(id), action, score)) }),
     '/api/caught': ({ id }) => ({ id, state: view(caught(find(id))) }),
     '/api/escaped': ({ id }) => ({ id, state: view(escaped(find(id))) }),
+    '/api/meet': ({ id, go }) => ({ id, state: view(meet(find(id), go !== false)) }),
     '/api/ride': ({ id, to }) => ({ id, state: view(ride(find(id), to)) }),
     '/api/buy': ({ id, item }) => ({ id, state: view(buy(find(id), item)) }),
     '/api/choose': ({ id, option }) => ({ id, state: view(choose(find(id), option)) }),
