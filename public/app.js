@@ -132,6 +132,8 @@ async function send(path, body) {
       if (state.log[0] !== before.log[0]) toast(state.log[0]);
       showChanges(before, state);
     }
+    // Say why the map goes dark, also when a saved game opens at night.
+    if (state.night && (path === '/api/load' || !before?.night)) toast('🌙 È notte: tocca l’orologio per andare a dormire');
     render();
   } catch (err) {
     toast(err.message);

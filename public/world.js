@@ -363,7 +363,7 @@ export function createWorld(canvas, { onArrive, onCaught, onEscaped, onMissionEn
     }, view);
     camera = { x, y };
     if (night > 1) {
-      ctx.fillStyle = night === 2 ? '#ff8c3a26' : '#0a1050aa';
+      ctx.fillStyle = night === 2 ? '#ff8c3a26' : '#0a105070';
       ctx.fillRect(0, 0, view.w, view.h);
     }
   }
@@ -420,7 +420,7 @@ export function createWorld(canvas, { onArrive, onCaught, onEscaped, onMissionEn
       }
     }
     if (night > 1) {
-      ctx.fillStyle = night === 2 ? '#ff8c3a22' : '#05083a66';
+      ctx.fillStyle = night === 2 ? '#ff8c3a22' : '#05083a48';
       ctx.fillRect(camera.x, camera.y, view.w, view.h);
     }
   }
